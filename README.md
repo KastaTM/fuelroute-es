@@ -1,6 +1,6 @@
 # FuelRoute ES
 
-Base técnica iniciada en la Fase 0. La visión y las decisiones de producto están en [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md). El bootstrap entregó una API de salud, una pantalla Expo mínima y una consulta controlada a MITECO; las Fases 1 y 2 están cerradas y la Fase 3 está activa, pendiente de revisión y cierre.
+Base técnica iniciada en la Fase 0. La visión y las decisiones de producto están en [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md). El bootstrap entregó una API de salud, una pantalla Expo mínima y una consulta controlada a MITECO; las Fases 0–3 están cerradas y la Fase 4 — MVP móvil está activa, pendiente de revisión y cierre.
 
 ## Requisitos
 
@@ -27,7 +27,7 @@ uv run --locked uvicorn app:app --host 127.0.0.1 --port 8000
 # En otra terminal: Invoke-RestMethod http://127.0.0.1:8000/health
 ```
 
-`GET /health` devuelve `{"status":"ok"}`. También están disponibles `GET /fuels`, `GET /provinces` y `GET /municipalities` (opcionalmente `?province_id=02`). Los catálogos responden con `items` normalizados y `freshness` (`fetched_at` UTC, `age_seconds`, `state`, `is_stale`). Una entrada stale utilizable responde 200 y se marca como tal. El primer acceso a un catálogo consulta MITECO; `/health` no lo hace. No se necesita `.env` para esta fase.
+`GET /health` devuelve `{"status":"ok"}`. También están disponibles `GET /fuels`, `GET /provinces` y `GET /municipalities` (opcionalmente `?province_id=02`). Los catálogos responden con `items` normalizados y `freshness` (`fetched_at` UTC, `age_seconds`, `state`, `is_stale`). Una entrada stale utilizable responde 200 y se marca como tal. El primer acceso a un catálogo consulta MITECO; `/health` no lo hace. La API local puede arrancar sin `.env`; la URL del backend se configura en el móvil.
 
 `GET /stations/nearby` conserva `lat`, `lon`, `fuel`, `radius_km` y `limit` opcional (1..100). `fuel` es el ID textual de `/fuels`, incluidos ceros iniciales; el radio Haversine es inclusivo. Acepta también `autonomy_km`, `safety_reserve_percent` (20 % por defecto), `consumption_l_100km`, `liters` y `sort_by` (`distance` por defecto, `price` o `effective_cost`). El límite se aplica tras ordenar todos los candidatos del radio; `effective_cost` requiere consumo y litros.
 
@@ -48,6 +48,12 @@ npm.cmd start
 ```
 
 `bundle` exporta un bundle Android con Metro sin emulador. El arranque visual y la instalación en teléfono quedan pendientes de un dispositivo. `dist/` es generado y se ignora.
+
+### Conexión móvil al backend
+
+Expo Router arranca desde `expo-router/entry` y muestra la ruta `mobile/src/app/index.tsx`. La instalación de Router incorpora `expo-router`, `react-native-safe-area-context`, `react-native-screens`, `expo-linking` y `expo-constants`; `expo-status-bar` ya existía. También se fija `react-dom` en la versión compatible del SDK para que `npm ci` resuelva su dependencia opcional sin conflicto con React. El cliente HTTP toma la base de `EXPO_PUBLIC_API_URL`, una URL HTTP(S) absoluta sin barra final significativa. La variable es pública en el bundle: no incluir secretos. Copiar `mobile/.env.example` a `mobile/.env` y ajustar la URL local; `.env` se ignora en Git. Si falta o es inválida, el cliente produce un error de configuración al intentar consultar la API.
+
+En el emulador Android, `localhost` apunta al emulador; `10.0.2.2` es el alias del host **solo para el emulador Android**. En un dispositivo físico usar una dirección alcanzable del ordenador en la LAN y mantenerla solo en la configuración local ignorada. Para esa prueba posterior, FastAPI deberá escuchar en una interfaz alcanzable, no solo `127.0.0.1`. No abrir el backend públicamente. El túnel de Expo no expone FastAPI automáticamente.
 
 ## Spike MITECO
 
