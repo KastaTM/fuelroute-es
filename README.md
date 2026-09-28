@@ -31,6 +31,8 @@ uv run --locked uvicorn app:app --host 127.0.0.1 --port 8000
 
 `GET /stations/nearby` conserva `lat`, `lon`, `fuel`, `radius_km` y `limit` opcional (1..100). `fuel` es el ID textual de `/fuels`, incluidos ceros iniciales; el radio Haversine es inclusivo. Acepta también `autonomy_km`, `safety_reserve_percent` (20 % por defecto), `consumption_l_100km`, `liters` y `sort_by` (`distance` por defecto, `price` o `effective_cost`). El límite se aplica tras ordenar todos los candidatos del radio; `effective_cost` requiere consumo y litros.
 
+El MVP móvil usa provisionalmente un radio fijo de 25 km en línea recta para la búsqueda cercana. Está definido como `DEFAULT_NEARBY_RADIUS_KM` en `mobile/src/domain/nearbyQuery.ts`; no es distancia por carretera ni una preferencia persistida.
+
 La distancia es origen → estación en línea recta, no carretera, ida y vuelta ni desvío real. `possibly_reachable` solo indica alcance provisional: confirma la ruta; `not_reachable` indica fuera del margen incluso en línea recta. El coste de desplazamiento aproxima el combustible consumido valorándolo al precio de reposición de la estación candidata, no al precio histórico del depósito. Sin autonomía, litros o consumo, los campos que dependen de ellos son `null`; el coste efectivo solo existe con litros y consumo. No se calcula ahorro.
 
 ## Móvil
@@ -60,6 +62,7 @@ En el emulador Android, `localhost` apunta al emulador; `10.0.2.2` es el alias d
 Inicio carga un único vehículo activo desde AsyncStorage. Si no existe, ofrece «Configurar vehículo»; «Mi vehículo» permite crearlo o editarlo. Se guarda bajo la clave versionada `fuelroute.vehicle.v1` como JSON con versión 1. La lectura y la escritura validan el vehículo; un registro incompatible no se borra automáticamente. AsyncStorage no cifra los datos, por lo que aquí solo se guardan los campos del vehículo y nunca credenciales, ubicación o búsquedas.
 
 El combustible se elige del catálogo `GET /fuels` usando el cliente HTTP existente. El ID se conserva como texto, incluidos ceros iniciales. El catálogo stale sigue siendo seleccionable y se señala como antiguo. Los errores de lectura, escritura y catálogo ofrecen mensajes aptos para usuario y reintento cuando corresponde.
+
 ## Spike MITECO
 
 Desde `backend/`, ejecutar voluntariamente:

@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import {
   parseNearbyPreparation,
+  type NearbyPreparation,
   type NearbyPreparationErrors,
 } from '../domain/nearbyPreparation';
 import {
@@ -15,29 +16,33 @@ import {
 import { ActionButton } from './ActionButton';
 import { LabeledInput } from './LabeledInput';
 
-type LocationState =
-  | {
-      status:
-        | 'idle'
-        | 'explanation'
-        | 'requesting'
-        | 'locating'
-        | 'denied'
-        | 'services-off'
-        | 'timeout'
-        | 'error';
-    }
-  | { status: 'success'; coordinates: Coordinates };
+type LocationState = {
+  status:
+    | 'idle'
+    | 'explanation'
+    | 'requesting'
+    | 'locating'
+    | 'success'
+    | 'denied'
+    | 'services-off'
+    | 'timeout'
+    | 'error';
+};
 
 export function LocationPreparation({
   gateway = expoLocationGateway,
+  enabled = true,
+  onReady,
 }: {
   gateway?: LocationGateway;
+  enabled?: boolean;
+  onReady?: (coordinates: Coordinates, preparation: NearbyPreparation) => void;
 }) {
   const [rangeKm, setRangeKm] = useState('');
   const [liters, setLiters] = useState('');
   const [errors, setErrors] = useState<NearbyPreparationErrors>({});
   const [state, setState] = useState<LocationState>({ status: 'idle' });
+  const preparationRef = useRef<NearbyPreparation | null>(null);
   const mounted = useRef(true);
   const busy = useRef(false);
   const controllerRef = useRef<AbortController | null>(null);
@@ -53,18 +58,19 @@ export function LocationPreparation({
   const active = state.status === 'requesting' || state.status === 'locating';
 
   function explain() {
-    if (busy.current) return;
+    if (busy.current || !enabled) return;
     const parsed = parseNearbyPreparation(rangeKm, liters);
     if (!parsed.ok) {
       setErrors(parsed.errors);
       return;
     }
+    preparationRef.current = parsed.value;
     setErrors({});
     setState({ status: 'explanation' });
   }
 
   async function continueWithLocation() {
-    if (busy.current || state.status !== 'explanation') return;
+    if (busy.current || !enabled || state.status !== 'explanation') return;
     busy.current = true;
     const controller = new AbortController();
     controllerRef.current = controller;
@@ -77,41 +83,67 @@ export function LocationPreparation({
         LOCATION_TIMEOUT_MS,
         controller.signal,
       );
-      if (mounted.current && outcome.status !== 'cancelled') setState(outcome);
+      if (!mounted.current || outcome.status === 'cancelled') return;
+      if (outcome.status === 'success') {
+        const preparation = preparationRef.current;
+        if (preparation && onReady) {
+          setState({ status: 'idle' });
+          onReady(outcome.coordinates, preparation);
+        } else {
+          setState({ status: 'success' });
+        }
+      } else {
+        setState({ status: outcome.status });
+      }
+    } catch {
+      if (mounted.current) setState({ status: 'error' });
     } finally {
       if (controllerRef.current === controller) controllerRef.current = null;
       busy.current = false;
     }
   }
 
+  function changeRange(value: string) {
+    if (busy.current) return;
+    setRangeKm(value);
+    preparationRef.current = null;
+    setState({ status: 'idle' });
+    setErrors((current) => ({ ...current, rangeKm: undefined }));
+  }
+
+  function changeLiters(value: string) {
+    if (busy.current) return;
+    setLiters(value);
+    preparationRef.current = null;
+    setState({ status: 'idle' });
+    setErrors((current) => ({ ...current, litersToRefuel: undefined }));
+  }
+
   return (
     <View style={styles.section}>
-      <Text style={styles.heading}>Preparar ubicación</Text>
-      <Text>
-        Estos datos son opcionales y se mantienen solo mientras usas Inicio.
-      </Text>
+      <Text style={styles.heading}>Buscar estaciones cercanas</Text>
+      <Text>Autonomía y litros son opcionales y no se guardan.</Text>
       <LabeledInput
         label="Autonomía actual (km, opcional)"
         value={rangeKm}
-        onChangeText={(value) => {
-          setRangeKm(value);
-          if (!busy.current) setState({ status: 'idle' });
-          setErrors((current) => ({ ...current, rangeKm: undefined }));
-        }}
+        onChangeText={changeRange}
         error={errors.rangeKm}
         keyboardType="decimal-pad"
+        editable={!active}
       />
       <LabeledInput
         label="Litros a repostar (opcional)"
         value={liters}
-        onChangeText={(value) => {
-          setLiters(value);
-          if (!busy.current) setState({ status: 'idle' });
-          setErrors((current) => ({ ...current, litersToRefuel: undefined }));
-        }}
+        onChangeText={changeLiters}
         error={errors.litersToRefuel}
         keyboardType="decimal-pad"
+        editable={!active}
       />
+      {!enabled ? (
+        <Text accessibilityLiveRegion="polite">
+          Revisa el combustible y el consumo de tu vehículo antes de buscar.
+        </Text>
+      ) : null}
       {state.status === 'explanation' ? (
         <View>
           <Text>
@@ -136,8 +168,7 @@ export function LocationPreparation({
       ) : null}
       {state.status === 'success' ? (
         <Text accessibilityLiveRegion="polite">
-          Ubicación actual disponible. La búsqueda de estaciones llegará
-          próximamente.
+          Ubicación actual disponible.
         </Text>
       ) : null}
       {state.status === 'denied' ? (
@@ -165,7 +196,11 @@ export function LocationPreparation({
         <ActionButton label="Ubicación en curso…" onPress={() => {}} disabled />
       ) : null}
       {state.status === 'idle' ? (
-        <ActionButton label="Usar mi ubicación" onPress={explain} />
+        <ActionButton
+          label="Buscar cerca de mí"
+          onPress={explain}
+          disabled={!enabled}
+        />
       ) : null}
       {['success', 'denied', 'services-off', 'timeout', 'error'].includes(
         state.status,
@@ -173,7 +208,7 @@ export function LocationPreparation({
         <ActionButton
           label="Reintentar ubicación"
           onPress={explain}
-          disabled={active}
+          disabled={!enabled}
         />
       ) : null}
     </View>

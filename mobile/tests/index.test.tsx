@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react-native';
 
 import Index from '../src/app/index';
+import { NearbySearchProvider } from '../src/state/NearbySearchContext';
 import { VehicleProvider } from '../src/state/VehicleContext';
 import type { VehicleRepository } from '../src/storage/vehicleRepository';
 
@@ -11,7 +12,9 @@ test('renders the root route under Expo Router with first-run action', async () 
   };
   await render(
     <VehicleProvider repository={repository}>
-      <Index />
+      <NearbySearchProvider>
+        <Index />
+      </NearbySearchProvider>
     </VehicleProvider>,
   );
   expect(screen.getByText('FuelRoute ES')).toBeTruthy();

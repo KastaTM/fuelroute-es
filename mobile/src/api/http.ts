@@ -12,6 +12,7 @@ export interface RequestOptions {
   baseUrl?: string;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
+  signal?: AbortSignal;
 }
 
 export async function requestJson<T>(
@@ -32,6 +33,10 @@ export async function requestJson<T>(
   }
 
   const controller = new AbortController();
+  const abortFromCaller = () => controller.abort();
+  if (options.signal?.aborted) controller.abort();
+  else
+    options.signal?.addEventListener('abort', abortFromCaller, { once: true });
   let timedOut = false;
   const timer = setTimeout(() => {
     timedOut = true;
@@ -64,5 +69,6 @@ export async function requestJson<T>(
     return parse(payload);
   } finally {
     clearTimeout(timer);
+    options.signal?.removeEventListener('abort', abortFromCaller);
   }
 }

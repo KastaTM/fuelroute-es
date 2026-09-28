@@ -5,12 +5,15 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ActionButton } from '../components/ActionButton';
 import { LocationPreparation } from '../components/LocationPreparation';
+import { buildNearbyQuery, canSearchVehicle } from '../domain/nearbyQuery';
 import { useFuelCatalog } from '../hooks/useFuelCatalog';
+import { useNearbySearch } from '../state/NearbySearchContext';
 import { useVehicle } from '../state/VehicleContext';
 
 export default function Index() {
   const router = useRouter();
   const { state, retry } = useVehicle();
+  const { beginSearch } = useNearbySearch();
   const fuels = useFuelCatalog(
     state.status === 'ready' && state.vehicle !== null,
   );
@@ -69,7 +72,15 @@ export default function Index() {
         {fuels.state.status === 'ready' && fuels.state.isStale ? (
           <Text>El catálogo de combustibles contiene datos antiguos.</Text>
         ) : null}
-        <LocationPreparation />
+        <LocationPreparation
+          enabled={canSearchVehicle(vehicle)}
+          onReady={(coordinates, preparation) => {
+            const query = buildNearbyQuery(vehicle, coordinates, preparation);
+            if (!query) return;
+            beginSearch(query);
+            router.push('/results');
+          }}
+        />
         <ActionButton
           label="Editar vehículo"
           onPress={() => router.push('/vehicle')}

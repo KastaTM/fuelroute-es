@@ -12,6 +12,7 @@ import type { Fuel, Freshness } from '../src/api/dto';
 import Index from '../src/app/index';
 import VehicleScreen from '../src/app/vehicle';
 import { validateVehicleForm, type Vehicle } from '../src/domain/vehicle';
+import { NearbySearchProvider } from '../src/state/NearbySearchContext';
 import { VehicleProvider } from '../src/state/VehicleContext';
 import {
   VehicleStorageError,
@@ -61,7 +62,9 @@ function repository(
 async function showHome(repo = repository()) {
   await render(
     <VehicleProvider repository={repo}>
-      <Index />
+      <NearbySearchProvider>
+        <Index />
+      </NearbySearchProvider>
     </VehicleProvider>,
   );
   return repo;
@@ -350,7 +353,9 @@ test('Inicio → Mi vehículo → guardar → Inicio shows the updated vehicle',
   }
   await render(
     <VehicleProvider repository={repo}>
-      <Flow />
+      <NearbySearchProvider>
+        <Flow />
+      </NearbySearchProvider>
     </VehicleProvider>,
   );
   await fireEvent.press(await screen.findByLabelText('Configurar vehículo'));

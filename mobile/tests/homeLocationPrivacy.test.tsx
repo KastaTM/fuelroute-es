@@ -1,13 +1,21 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react-native';
 import * as Location from 'expo-location';
 
 import { getFuels, getNearbyStations } from '../src/api/client';
 import Index from '../src/app/index';
 import { validateVehicleForm, type Vehicle } from '../src/domain/vehicle';
+import { NearbySearchProvider } from '../src/state/NearbySearchContext';
 import { VehicleProvider } from '../src/state/VehicleContext';
 import type { VehicleRepository } from '../src/storage/vehicleRepository';
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('../src/api/client', () => ({
   getFuels: jest.fn(),
   getNearbyStations: jest.fn(),
@@ -60,7 +68,9 @@ test('Inicio requests no permission on load and persists no location or optional
 
   await render(
     <VehicleProvider repository={repo}>
-      <Index />
+      <NearbySearchProvider>
+        <Index />
+      </NearbySearchProvider>
     </VehicleProvider>,
   );
   expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
@@ -78,14 +88,15 @@ test('Inicio requests no permission on load and persists no location or optional
     screen.getByLabelText('Litros a repostar (opcional)'),
     '20',
   );
-  await fireEvent.press(screen.getByLabelText('Usar mi ubicación'));
+  await fireEvent.press(screen.getByLabelText('Buscar cerca de mí'));
   expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByLabelText('Continuar con ubicación'));
-  expect(await screen.findByText(/Ubicación actual disponible/)).toBeTruthy();
+  await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/results'));
 
   expect(Location.requestForegroundPermissionsAsync).toHaveBeenCalledTimes(1);
   expect(Location.requestBackgroundPermissionsAsync).not.toHaveBeenCalled();
   expect(getNearbyStations).not.toHaveBeenCalled();
+  expect(mockPush).toHaveBeenCalledWith('/results');
   expect(repo.save).not.toHaveBeenCalled();
   expect(screen.queryByText('40.42')).toBeNull();
 });

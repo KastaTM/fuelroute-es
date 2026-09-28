@@ -271,3 +271,24 @@ describe('nearby query', () => {
     });
   });
 });
+
+test('HTTP boundary propagates caller abort and cleans its timeout', async () => {
+  const caller = new AbortController();
+  const fetchImpl = jest.fn(
+    (_url: string | URL | Request, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () =>
+          reject(new Error('aborted')),
+        );
+      }),
+  ) as unknown as jest.MockedFunction<typeof fetch>;
+  const pending = requestJson(
+    '/stations/nearby',
+    (value) => value,
+    {},
+    { ...options(fetchImpl), signal: caller.signal },
+  );
+  caller.abort();
+  await expect(pending).rejects.toBeInstanceOf(ApiNetworkError);
+  expect(fetchImpl.mock.calls[0][1]?.signal?.aborted).toBe(true);
+});

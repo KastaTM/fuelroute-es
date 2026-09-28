@@ -7,6 +7,7 @@ export function LabeledInput({
   error,
   keyboardType = 'default',
   testID,
+  editable = true,
 }: {
   label: string;
   value: string;
@@ -14,6 +15,7 @@ export function LabeledInput({
   error?: string;
   keyboardType?: 'default' | 'numeric' | 'decimal-pad';
   testID?: string;
+  editable?: boolean;
 }) {
   return (
     <View style={styles.field}>
@@ -22,6 +24,7 @@ export function LabeledInput({
         accessibilityLabel={label}
         accessibilityHint={error}
         keyboardType={keyboardType}
+        editable={editable}
         onChangeText={onChangeText}
         style={styles.input}
         testID={testID}

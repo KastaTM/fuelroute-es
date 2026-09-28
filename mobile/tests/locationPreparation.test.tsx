@@ -23,7 +23,7 @@ function gateway(): jest.Mocked<LocationGateway> {
 }
 
 async function explain() {
-  await fireEvent.press(screen.getByLabelText('Usar mi ubicación'));
+  await fireEvent.press(screen.getByLabelText('Buscar cerca de mí'));
   expect(
     screen.getByText(
       /Usamos tu ubicación solo para buscar estaciones cercanas/,
@@ -55,7 +55,7 @@ test('invalid optional inputs block permission, valid comma decimals proceed', a
     screen.getByLabelText('Litros a repostar (opcional)'),
     '-1',
   );
-  await fireEvent.press(screen.getByLabelText('Usar mi ubicación'));
+  await fireEvent.press(screen.getByLabelText('Buscar cerca de mí'));
   expect(
     screen.getByText('Introduce una autonomía mayor que cero.'),
   ).toBeTruthy();
@@ -197,7 +197,7 @@ test('editing inputs after explanation requires validation again', async () => {
     '0',
   );
   expect(screen.queryByLabelText('Continuar con ubicación')).toBeNull();
-  await fireEvent.press(screen.getByLabelText('Usar mi ubicación'));
+  await fireEvent.press(screen.getByLabelText('Buscar cerca de mí'));
   expect(screen.getByText('Introduce litros mayores que cero.')).toBeTruthy();
   expect(fake.requestForegroundPermission).not.toHaveBeenCalled();
 });
