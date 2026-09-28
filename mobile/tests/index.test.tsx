@@ -1,9 +1,22 @@
 import { render, screen } from '@testing-library/react-native';
 
 import Index from '../src/app/index';
+import { VehicleProvider } from '../src/state/VehicleContext';
+import type { VehicleRepository } from '../src/storage/vehicleRepository';
 
-test('renders the root route under Expo Router', async () => {
-  await render(<Index />);
+test('renders the root route under Expo Router with first-run action', async () => {
+  const repository: VehicleRepository = {
+    load: async () => null,
+    save: async () => {},
+  };
+  await render(
+    <VehicleProvider repository={repository}>
+      <Index />
+    </VehicleProvider>,
+  );
   expect(screen.getByText('FuelRoute ES')).toBeTruthy();
-  expect(screen.getByText('El MVP móvil está en construcción')).toBeTruthy();
+  expect(
+    await screen.findByText('Aún no has configurado tu vehículo.'),
+  ).toBeTruthy();
+  expect(screen.getByLabelText('Configurar vehículo')).toBeTruthy();
 });

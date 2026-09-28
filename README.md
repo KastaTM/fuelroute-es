@@ -55,6 +55,11 @@ Expo Router arranca desde `expo-router/entry` y muestra la ruta `mobile/src/app/
 
 En el emulador Android, `localhost` apunta al emulador; `10.0.2.2` es el alias del host **solo para el emulador Android**. En un dispositivo físico usar una dirección alcanzable del ordenador en la LAN y mantenerla solo en la configuración local ignorada. Para esa prueba posterior, FastAPI deberá escuchar en una interfaz alcanzable, no solo `127.0.0.1`. No abrir el backend públicamente. El túnel de Expo no expone FastAPI automáticamente.
 
+### Vehículo local (incremento 4.2)
+
+Inicio carga un único vehículo activo desde AsyncStorage. Si no existe, ofrece «Configurar vehículo»; «Mi vehículo» permite crearlo o editarlo. Se guarda bajo la clave versionada `fuelroute.vehicle.v1` como JSON con versión 1. La lectura y la escritura validan el vehículo; un registro incompatible no se borra automáticamente. AsyncStorage no cifra los datos, por lo que aquí solo se guardan los campos del vehículo y nunca credenciales, ubicación o búsquedas.
+
+El combustible se elige del catálogo `GET /fuels` usando el cliente HTTP existente. El ID se conserva como texto, incluidos ceros iniciales. El catálogo stale sigue siendo seleccionable y se señala como antiguo. Los errores de lectura, escritura y catálogo ofrecen mensajes aptos para usuario y reintento cuando corresponde.
 ## Spike MITECO
 
 Desde `backend/`, ejecutar voluntariamente:

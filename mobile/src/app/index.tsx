@@ -1,21 +1,102 @@
+import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { ActionButton } from '../components/ActionButton';
+import { useFuelCatalog } from '../hooks/useFuelCatalog';
+import { useVehicle } from '../state/VehicleContext';
+
 export default function Index() {
+  const router = useRouter();
+  const { state, retry } = useVehicle();
+  const fuels = useFuelCatalog(
+    state.status === 'ready' && state.vehicle !== null,
+  );
+
+  let content: React.ReactNode;
+  if (state.status === 'loading') {
+    content = <Text accessibilityLiveRegion="polite">Cargando vehículo…</Text>;
+  } else if (state.status === 'error') {
+    content = (
+      <View>
+        <Text accessibilityLiveRegion="polite">
+          {state.kind === 'invalid'
+            ? 'Los datos del vehículo guardado no se pueden leer. No se han borrado.'
+            : 'No se pudo leer el vehículo guardado.'}
+        </Text>
+        <ActionButton label="Reintentar" onPress={() => void retry()} />
+      </View>
+    );
+  } else if (state.vehicle === null) {
+    content = (
+      <View>
+        <Text>Aún no has configurado tu vehículo.</Text>
+        <ActionButton
+          label="Configurar vehículo"
+          onPress={() => router.push('/vehicle')}
+        />
+      </View>
+    );
+  } else {
+    const vehicle = state.vehicle;
+    const fuelName =
+      fuels.state.status === 'ready'
+        ? fuels.state.items.find((item) => item.id === vehicle.fuelId)?.name
+        : undefined;
+    content = (
+      <View>
+        <Text style={styles.nickname}>{vehicle.nickname}</Text>
+        <Text>Combustible: {fuelName ?? 'ID ' + vehicle.fuelId}</Text>
+        <Text>Consumo medio: {vehicle.averageConsumptionL100km} L/100 km</Text>
+        {fuels.state.status === 'loading' ? (
+          <Text accessibilityLiveRegion="polite">
+            Cargando nombre del combustible…
+          </Text>
+        ) : null}
+        {fuels.state.status === 'error' || fuels.state.status === 'empty' ? (
+          <View>
+            <Text accessibilityLiveRegion="polite">
+              No se pudo obtener el catálogo de combustibles.
+            </Text>
+            <ActionButton
+              label="Reintentar combustibles"
+              onPress={() => void fuels.retry()}
+            />
+          </View>
+        ) : null}
+        {fuels.state.status === 'ready' && fuels.state.isStale ? (
+          <Text>El catálogo de combustibles contiene datos antiguos.</Text>
+        ) : null}
+        <ActionButton
+          label="Editar vehículo"
+          onPress={() => router.push('/vehicle')}
+        />
+      </View>
+    );
+  }
+
   return (
-    <View style={styles.container}>
-      <Text>FuelRoute ES</Text>
-      <Text>El MVP móvil está en construcción</Text>
+    <SafeAreaView style={styles.container}>
+      <Text style={styles.title}>FuelRoute ES</Text>
+      {content}
       <StatusBar style="auto" />
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#fff',
+  container: { flex: 1, padding: 24, backgroundColor: '#fff' },
+  title: {
+    fontSize: 26,
+    fontWeight: '700',
+    marginBottom: 24,
+    color: '#172033',
+  },
+  nickname: {
+    fontSize: 20,
+    fontWeight: '600',
+    marginBottom: 8,
+    color: '#172033',
   },
 });
