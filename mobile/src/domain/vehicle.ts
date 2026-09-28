@@ -45,7 +45,7 @@ export function vehicleToForm(vehicle: Vehicle | null): VehicleForm {
   };
 }
 
-function positiveDecimal(raw: string): number | null {
+export function positiveDecimal(raw: string): number | null {
   const normalized = raw.trim().replace(',', '.');
   if (!/^\d+(\.\d+)?$/.test(normalized)) return null;
   const value = Number(normalized);

@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ActionButton } from '../components/ActionButton';
+import { LocationPreparation } from '../components/LocationPreparation';
 import { useFuelCatalog } from '../hooks/useFuelCatalog';
 import { useVehicle } from '../state/VehicleContext';
 
@@ -68,6 +69,7 @@ export default function Index() {
         {fuels.state.status === 'ready' && fuels.state.isStale ? (
           <Text>El catálogo de combustibles contiene datos antiguos.</Text>
         ) : null}
+        <LocationPreparation />
         <ActionButton
           label="Editar vehículo"
           onPress={() => router.push('/vehicle')}
@@ -78,15 +80,21 @@ export default function Index() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <Text style={styles.title}>FuelRoute ES</Text>
-      {content}
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
+        <Text style={styles.title}>FuelRoute ES</Text>
+        {content}
+      </ScrollView>
       <StatusBar style="auto" />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, backgroundColor: '#fff' },
+  container: { flex: 1, backgroundColor: '#fff' },
+  content: { padding: 24 },
   title: {
     fontSize: 26,
     fontWeight: '700',
