@@ -100,9 +100,20 @@ export function LocationPreparation({
     } catch {
       if (mounted.current) setState({ status: 'error' });
     } finally {
-      if (controllerRef.current === controller) controllerRef.current = null;
-      busy.current = false;
+      if (controllerRef.current === controller) {
+        controllerRef.current = null;
+        busy.current = false;
+      }
     }
+  }
+
+  function openManualSearch() {
+    controllerRef.current?.abort();
+    controllerRef.current = null;
+    busy.current = false;
+    preparationRef.current = null;
+    setState({ status: 'idle' });
+    onManualSearch?.();
   }
 
   function changeRange(value: string) {
@@ -198,7 +209,7 @@ export function LocationPreparation({
         <ActionButton label="Ubicación en curso…" onPress={() => {}} disabled />
       ) : null}
       {onManualSearch ? (
-        <ActionButton label="Buscar por municipio" onPress={onManualSearch} />
+        <ActionButton label="Buscar por municipio" onPress={openManualSearch} />
       ) : null}
       {state.status === 'idle' ? (
         <ActionButton

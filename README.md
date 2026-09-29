@@ -55,9 +55,37 @@ npm.cmd start
 
 ### Conexión móvil al backend
 
-Expo Router arranca desde `expo-router/entry` y muestra la ruta `mobile/src/app/index.tsx`. La instalación de Router incorpora `expo-router`, `react-native-safe-area-context`, `react-native-screens`, `expo-linking` y `expo-constants`; `expo-status-bar` ya existía. También se fija `react-dom` en la versión compatible del SDK para que `npm ci` resuelva su dependencia opcional sin conflicto con React. El cliente HTTP toma la base de `EXPO_PUBLIC_API_URL`, una URL HTTP(S) absoluta sin barra final significativa. La variable es pública en el bundle: no incluir secretos. Copiar `mobile/.env.example` a `mobile/.env` y ajustar la URL local; `.env` se ignora en Git. Si falta o es inválida, el cliente produce un error de configuración al intentar consultar la API.
+Expo Router arranca desde `expo-router/entry` y muestra la ruta `mobile/src/app/index.tsx`. La instalación de Router incorpora `expo-router`, `react-native-safe-area-context`, `react-native-screens`, `expo-linking` y `expo-constants`; `expo-status-bar` ya existía. También se fija `react-dom` en la versión compatible del SDK para que `npm ci` resuelva su dependencia opcional sin conflicto con React. El cliente HTTP toma la base de `EXPO_PUBLIC_API_URL`, una URL HTTP(S) absoluta sin barra final significativa. La variable es pública en el bundle: no incluir secretos. Copiar `mobile/.env.example` a `mobile/.env.local` y ajustar la URL local; `.env.local` se ignora en Git. Reiniciar Expo tras cambiarla. Si falta o es inválida, el cliente produce un error de configuración al intentar consultar la API.
 
 En el emulador Android, `localhost` apunta al emulador; `10.0.2.2` es el alias del host **solo para el emulador Android**. En un dispositivo físico usar una dirección alcanzable del ordenador en la LAN y mantenerla solo en la configuración local ignorada. Para esa prueba posterior, FastAPI deberá escuchar en una interfaz alcanzable, no solo `127.0.0.1`. No abrir el backend públicamente. El túnel de Expo no expone FastAPI automáticamente.
+
+### Ejecución reproducible en Android
+
+Metro/Expo sirve el código de la app; FastAPI sirve la API HTTP en otro proceso y puerto. Desde `backend/`, el entrypoint real es `app:app`:
+
+```powershell
+uv sync --locked
+uv run --locked uvicorn app:app --host 127.0.0.1 --port 8000
+```
+
+En otra terminal, `Invoke-RestMethod http://127.0.0.1:8000/health` debe devolver `status: ok`. El backend ligado al loopback del ordenador es suficiente para **Android Emulator**: dentro del emulador, `127.0.0.1` es el propio emulador y `10.0.2.2` es el alias especial del loopback del host. Desde `mobile/`, crear la configuración local ignorada y arrancar Expo:
+
+```powershell
+Copy-Item .env.example .env.local
+# .env.local: EXPO_PUBLIC_API_URL=http://10.0.2.2:8000
+npm.cmd ci
+npm.cmd run android
+```
+
+Se necesita Android Emulator instalado y configurado; `npm.cmd run android` inicia Expo y solicita abrir la app en el emulador. La URL `10.0.2.2` **no sirve para un teléfono físico**. En un Android físico, ordenador y teléfono deben comunicarse por la misma red local o una configuración equivalente. Configurar solo en `mobile/.env.local`:
+
+```text
+EXPO_PUBLIC_API_URL=http://<LAN_IP_DEL_ORDENADOR>:8000
+```
+
+Arrancar FastAPI escuchando en la interfaz LAN correspondiente, por ejemplo desde `backend/` con `uv run --locked uvicorn app:app --host '<LAN_IP_DEL_ORDENADOR>' --port 8000`, sustituyendo el placeholder por la dirección local del ordenador. No versionar esa IP ni abrir el servicio a Internet; no configurar port forwarding del router. Si el firewall exige una regla, limitarla a la red o perfil privado. Verificar desde el navegador del teléfono `http://<LAN_IP_DEL_ORDENADOR>:8000/health`. Después, desde `mobile/`, ejecutar `npm.cmd start` y abrir el QR con Expo Go. Si se usa un túnel para alcanzar **Metro**, FastAPI sigue necesitando su propia URL alcanzable desde el teléfono: el túnel de Expo no lo expone.
+
+`EXPO_PUBLIC_API_URL` se incorpora al JavaScript de la app y no admite secretos. `.env.example` es un ejemplo versionado, no la configuración personal. El [checklist de smoke de Fase 4](docs/phase4-smoke.md) separa las comprobaciones técnicas de la evidencia visual/manual.
 
 La búsqueda manual móvil se abre desde Inicio o después de un fallo de ubicación, permite elegir provincia, municipio y combustible desde los catálogos del backend y funciona sin GPS. Sin ubicación del usuario no se calcula ni muestra distancia. La selección y los resultados viven solo en memoria durante el flujo Manual → Resultados → Detalle.
 

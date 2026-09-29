@@ -210,3 +210,55 @@ test('editing inputs after explanation requires validation again', async () => {
   expect(screen.getByText('Introduce litros mayores que cero.')).toBeTruthy();
   expect(fake.requestForegroundPermission).not.toHaveBeenCalled();
 });
+
+test.each(['permission', 'position'])(
+  'manual search cancels pending %s and ignores late GPS completion',
+  async (pending) => {
+    const fake = gateway();
+    const onManualSearch = jest.fn();
+    const onReady = jest.fn();
+    let resolvePermission!: (value: boolean) => void;
+    let resolvePosition!: (value: Coordinates) => void;
+    if (pending === 'permission') {
+      fake.requestForegroundPermission.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            resolvePermission = resolve;
+          }),
+      );
+    } else {
+      fake.getCurrentPosition.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            resolvePosition = resolve;
+          }),
+      );
+    }
+    await render(
+      <LocationPreparation
+        gateway={fake}
+        onManualSearch={onManualSearch}
+        onReady={onReady}
+      />,
+    );
+    await explain();
+    await fireEvent.press(screen.getByLabelText('Continuar con ubicación'));
+    if (pending === 'position') {
+      await waitFor(() =>
+        expect(fake.getCurrentPosition).toHaveBeenCalledTimes(1),
+      );
+    }
+    await fireEvent.press(screen.getByLabelText('Buscar por municipio'));
+    expect(onManualSearch).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText('Buscar cerca de mí')).toBeTruthy();
+    await act(async () => {
+      if (pending === 'permission') resolvePermission(true);
+      else resolvePosition(coordinates);
+    });
+    expect(onReady).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Ubicación actual disponible/)).toBeNull();
+    if (pending === 'permission') {
+      expect(fake.getCurrentPosition).not.toHaveBeenCalled();
+    }
+  },
+);
