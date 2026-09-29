@@ -7,6 +7,7 @@ import { getNearbyStations } from '../api/client';
 import type { ListResponse, NearbyStation } from '../api/dto';
 import { toNearbyUserMessage } from '../api/nearbyUserMessage';
 import { ActionButton } from '../components/ActionButton';
+import { NearbyMetrics } from '../components/NearbyMetrics';
 import type { NearbySort } from '../domain/nearbyQuery';
 import { useNearbySearch } from '../state/NearbySearchContext';
 
@@ -26,7 +27,13 @@ const sortChoices: { value: NearbySort; label: string }[] = [
   { value: 'effective_cost', label: 'Coste efectivo' },
 ];
 
-function StationCard({ item }: { item: NearbyStation }) {
+function StationCard({
+  item,
+  onView,
+}: {
+  item: NearbyStation;
+  onView: () => void;
+}) {
   const station = item.station;
   return (
     <View style={styles.card}>
@@ -35,61 +42,56 @@ function StationCard({ item }: { item: NearbyStation }) {
       <Text>{item.distance_km} km en línea recta</Text>
       {station.address ? <Text>Dirección: {station.address}</Text> : null}
       {station.schedule ? <Text>Horario: {station.schedule}</Text> : null}
-      {item.reachability_status === 'unknown' ? (
-        <Text>Alcance no evaluado</Text>
-      ) : null}
-      {item.reachability_status === 'possibly_reachable' ? (
-        <View>
-          <Text>Posiblemente alcanzable</Text>
-          <Text>Confirma la ruta real antes de desplazarte.</Text>
-        </View>
-      ) : null}
-      {item.reachability_status === 'not_reachable' ? (
-        <Text>Fuera del margen de autonomía estimado</Text>
-      ) : null}
-      {item.usable_autonomy_km !== null ? (
-        <Text>Autonomía utilizable estimada: {item.usable_autonomy_km} km</Text>
-      ) : null}
-      {item.estimated_refuel_cost !== null ? (
-        <Text>Coste estimado de repostaje: {item.estimated_refuel_cost} €</Text>
-      ) : null}
-      {item.estimated_travel_liters !== null ? (
-        <Text>
-          Combustible estimado de desplazamiento: {item.estimated_travel_liters}{' '}
-          L
-        </Text>
-      ) : null}
-      {item.estimated_travel_cost !== null ? (
-        <Text>
-          Coste aproximado de desplazamiento: {item.estimated_travel_cost} €
-        </Text>
-      ) : null}
-      {item.estimated_effective_cost !== null ? (
-        <Text>Coste efectivo estimado: {item.estimated_effective_cost} €</Text>
-      ) : null}
+      <NearbyMetrics item={item} />
+      <ActionButton
+        label="Ver"
+        accessibilityLabel={`Ver ${station.brand ?? 'Estación'}`}
+        onPress={onView}
+      />
     </View>
   );
 }
 
 export default function ResultsScreen() {
   const router = useRouter();
-  const { session, clearSearch } = useNearbySearch();
-  const [sortBy, setSortBy] = useState<NearbySort>('distance');
+  const {
+    session,
+    clearSearch,
+    sortBy,
+    chooseSort: saveSort,
+    results,
+    storeResults,
+    selectResult,
+  } = useNearbySearch();
+  const [initialResults] = useState(results);
   const [state, setState] = useState<ResultsState>({ status: 'idle' });
   const [reload, setReload] = useState(0);
   const generation = useRef(0);
   const activeRequest = useRef<AbortController | null>(null);
   const retrying = useRef(false);
   const requestKey = session ? `${session.id}:${sortBy}:${reload}` : null;
+  const cached =
+    reload === 0 &&
+    session &&
+    initialResults?.sessionId === session.id &&
+    initialResults.sortBy === sortBy
+      ? initialResults.response
+      : null;
   const visibleState: ResultsState =
     requestKey === null
       ? { status: 'idle' }
-      : 'key' in state && state.key === requestKey
-        ? state
-        : { status: 'loading', key: requestKey };
+      : cached
+        ? {
+            status: cached.items.length === 0 ? 'empty' : 'success',
+            key: requestKey,
+            response: cached,
+          }
+        : 'key' in state && state.key === requestKey
+          ? state
+          : { status: 'loading', key: requestKey };
 
   useEffect(() => {
-    if (!session || requestKey === null) return;
+    if (!session || requestKey === null || cached) return;
     const requestId = ++generation.current;
     const controller = new AbortController();
     activeRequest.current = controller;
@@ -105,6 +107,7 @@ export default function ResultsScreen() {
           key: requestKey,
           response,
         });
+        storeResults(session.id, sortBy, response);
       },
       (error: unknown) => {
         if (requestId !== generation.current) return;
@@ -120,20 +123,13 @@ export default function ResultsScreen() {
       controller.abort();
       if (activeRequest.current === controller) activeRequest.current = null;
     };
-  }, [session, sortBy, requestKey]);
-
-  useEffect(
-    () => () => {
-      if (session) clearSearch(session.id);
-    },
-    [session, clearSearch],
-  );
+  }, [session, sortBy, requestKey, cached, storeResults]);
 
   function chooseSort(next: NearbySort) {
     if (next === sortBy || !session) return;
     generation.current += 1;
     activeRequest.current?.abort();
-    setSortBy(next);
+    saveSort(session.id, next);
   }
 
   function retry() {
@@ -143,6 +139,12 @@ export default function ResultsScreen() {
     generation.current += 1;
     activeRequest.current?.abort();
     setReload((value) => value + 1);
+  }
+
+  function openDetail(item: NearbyStation) {
+    if (!session || !response) return;
+    selectResult(session.id, item, response.freshness);
+    router.push('/station');
   }
 
   function goBack() {
@@ -169,7 +171,9 @@ export default function ResultsScreen() {
           visibleState.status === 'success' ? visibleState.response.items : []
         }
         keyExtractor={(item) => item.station.id}
-        renderItem={({ item }) => <StationCard item={item} />}
+        renderItem={({ item }) => (
+          <StationCard item={item} onView={() => openDetail(item)} />
+        )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListHeaderComponent={
           <View>

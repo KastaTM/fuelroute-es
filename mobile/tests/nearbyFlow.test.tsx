@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { getFuels, getNearbyStations } from '../src/api/client';
 import Index from '../src/app/index';
 import ResultsScreen from '../src/app/results';
+import StationScreen from '../src/app/station';
 import { validateVehicleForm, type Vehicle } from '../src/domain/vehicle';
 import { NearbySearchProvider } from '../src/state/NearbySearchContext';
 import { VehicleProvider } from '../src/state/VehicleContext';
@@ -63,12 +64,21 @@ function repository(item: Vehicle | null): jest.Mocked<VehicleRepository> {
 async function showFlow(item: Vehicle | null = vehicle) {
   const repo = repository(item);
   function Flow() {
-    const [route, setRoute] = useState<'home' | 'results'>('home');
+    const [route, setRoute] = useState<'home' | 'results' | 'station'>('home');
     mockPush.mockImplementation((path: string) => {
       if (path === '/results') setRoute('results');
+      if (path === '/station') setRoute('station');
     });
-    mockBack.mockImplementation(() => setRoute('home'));
-    return route === 'home' ? <Index /> : <ResultsScreen />;
+    mockBack.mockImplementation(() =>
+      setRoute(route === 'station' ? 'results' : 'home'),
+    );
+    return route === 'home' ? (
+      <Index />
+    ) : route === 'results' ? (
+      <ResultsScreen />
+    ) : (
+      <StationScreen />
+    );
   }
   await render(
     <VehicleProvider repository={repo}>
@@ -236,4 +246,60 @@ test('double continuation while permission is pending produces one GPS flow and 
   release({ granted: true });
   await waitFor(() => expect(nearby).toHaveBeenCalledTimes(1));
   expect(mockPush).toHaveBeenCalledTimes(1);
+});
+
+test('GPS to Results to Detail and back keeps sort without new GPS or nearby call', async () => {
+  const station = {
+    station: {
+      id: '001',
+      brand: 'Primera',
+      address: 'Calle Uno',
+      locality: null,
+      municipality: 'Madrid',
+      province: 'Madrid',
+      municipality_id: null,
+      province_id: null,
+      postal_code: null,
+      latitude: 40.43,
+      longitude: -3.71,
+      schedule: '24 horas',
+    },
+    price: {
+      product: { id: '01', name: 'Gasolina 95', abbreviation: 'G95' },
+      price_eur_l: '1.500',
+    },
+    distance_km: 2.5,
+    reachability_status: 'unknown' as const,
+    usable_autonomy_km: null,
+    estimated_refuel_cost: null,
+    estimated_travel_liters: null,
+    estimated_travel_cost: null,
+    estimated_effective_cost: null,
+  };
+  nearby.mockResolvedValue({ items: [station], freshness });
+  await showFlow();
+  await screen.findByText('Coche');
+  await fireEvent.press(screen.getByLabelText('Buscar cerca de mí'));
+  await fireEvent.press(screen.getByLabelText('Continuar con ubicación'));
+  await screen.findByLabelText('Ver Primera');
+  await fireEvent.press(screen.getByLabelText('Precio'));
+  await waitFor(() => expect(nearby).toHaveBeenCalledTimes(2));
+  await fireEvent.press(screen.getByLabelText('Ver Primera'));
+  expect(screen.getByText('Detalle de estación')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Volver a Resultados'));
+  expect(screen.getByLabelText('Ver Primera')).toBeTruthy();
+  expect(
+    screen.getByLabelText('Precio').props.accessibilityState.selected,
+  ).toBe(true);
+  expect(Location.requestForegroundPermissionsAsync).toHaveBeenCalledTimes(1);
+  expect(Location.getCurrentPositionAsync).toHaveBeenCalledTimes(1);
+  expect(nearby).toHaveBeenCalledTimes(2);
+  expect(nearby.mock.calls[1][0]).toEqual({
+    lat: 40.42,
+    lon: -3.7,
+    fuel: '01',
+    radius_km: 25,
+    consumption_l_100km: 6.5,
+    sort_by: 'price',
+  });
 });
