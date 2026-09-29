@@ -15,6 +15,7 @@ from fuelroute.providers.base import (
     FuelPriceProvider,
     FuelPriceProviderError,
     ProviderHTTPError,
+    ProviderSchemaError,
     ProviderUnavailableError,
 )
 from fuelroute.services.economics import DEFAULT_SAFETY_RESERVE_PERCENT, Reachability
@@ -231,6 +232,65 @@ def _station_response(station: Station) -> StationResponse:
         latitude=station.latitude,
         longitude=station.longitude,
         schedule=station.schedule,
+    )
+
+
+class ManualStationResponse(BaseModel):
+    station: StationResponse
+    price: SelectedPriceResponse
+
+
+class ManualStationsResponse(BaseModel):
+    items: list[ManualStationResponse]
+    freshness: FreshnessResponse
+
+
+@router.get(
+    "/stations/search",
+    response_model=ManualStationsResponse,
+    summary="Find stations by municipality and selected fuel",
+)
+def search_stations(
+    provider: Annotated[FuelPriceProvider, Depends(get_provider)],
+    municipality_id: Annotated[str, Query(pattern=r"^[0-9]+$")],
+    fuel: Annotated[str, Query(pattern=r"^[0-9]+$")],
+) -> ManualStationsResponse:
+    product = next(
+        (item for item in provider.get_products().value if item.id == fuel), None
+    )
+    if product is None:
+        raise HTTPException(status_code=422, detail="Unknown fuel product")
+
+    result = provider.get_stations_for_municipality_product(municipality_id, product)
+    items: list[ManualStationResponse] = []
+    for station in result.value.stations:
+        matching = tuple(
+            price for price in station.prices if price.product.id == product.id
+        )
+        if not station.prices:
+            # The filtered parser permits stations without a published price.
+            continue
+        if len(matching) != 1:
+            raise ProviderSchemaError(
+                "stations/search", "filtered station has inconsistent selected price"
+            )
+        price = matching[0]
+        items.append(
+            ManualStationResponse(
+                station=_station_response(station),
+                price=SelectedPriceResponse(
+                    product=FuelResponse(
+                        id=product.id,
+                        name=product.name,
+                        abbreviation=product.abbreviation,
+                    ),
+                    price_eur_l=price.price_eur_l,
+                ),
+            )
+        )
+    return ManualStationsResponse(
+        items=items,
+        freshness=_freshness(result.freshness),
     )
 
 

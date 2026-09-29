@@ -39,6 +39,8 @@ class CatalogFake:
         self.failure: Exception | None = None
         self.station_failure: Exception | None = None
         self.station_calls = 0
+        self.filtered_calls: list[tuple[str, FuelProduct]] = []
+        self.filtered_failure: Exception | None = None
         self.product_calls = 0
         self.products: tuple[FuelProduct, ...] = (
             FuelProduct("1", "Gasolina 95 E5", "G95E5"),
@@ -84,7 +86,10 @@ class CatalogFake:
     def get_stations_for_municipality_product(
         self, municipality_id: str, product: FuelProduct
     ) -> ProviderResult[StationBatch]:
-        raise AssertionError("station API must not call this method")
+        self.filtered_calls.append((municipality_id, product))
+        if self.filtered_failure is not None:
+            raise self.filtered_failure
+        return ProviderResult(self.station_batch, self.station_freshness)
 
 
 def _client(fake: CatalogFake | CachingFuelPriceProvider) -> TestClient:
@@ -855,3 +860,187 @@ def test_internal_personalization_error_is_not_client_validation() -> None:
     assert "internal personalized invariant" not in response.text
     assert fake.product_calls == 1
     assert fake.station_calls == 1
+
+
+SEARCH_PARAMS = {"municipality_id": "0001", "fuel": "01"}
+
+
+def _manual_fake() -> CatalogFake:
+    fake = CatalogFake()
+    selected = FuelProduct("01", "Product 01", "P01")
+    other = FuelProduct("1", "Product 1", "P1")
+    fake.products = (other, selected)
+    fake.station_batch = StationBatch(
+        (
+            _station(
+                "one",
+                1,
+                FuelPrice(other, Decimal("1.111")),
+                FuelPrice(selected, Decimal("1.234")),
+            ),
+            _station("without-price", 2),
+        ),
+        SourceMetadata(None, "private source time", "private note"),
+    )
+    return fake
+
+
+def test_manual_search_uses_textual_ids_official_product_and_normalized_price() -> None:
+    fake = _manual_fake()
+    with _client(fake) as client:
+        response = client.get("/stations/search", params=SEARCH_PARAMS)
+    assert response.status_code == 200
+    assert fake.filtered_calls == [("0001", fake.products[1])]
+    assert fake.station_calls == 0
+    assert fake.product_calls == 1
+    assert response.json() == {
+        "items": [
+            {
+                "station": {
+                    "id": "one",
+                    "brand": "Brand",
+                    "address": "Street 1",
+                    "locality": "Locality",
+                    "municipality": "Town",
+                    "province": "Province",
+                    "municipality_id": "0001",
+                    "province_id": "02",
+                    "postal_code": "12345",
+                    "latitude": 0.0,
+                    "longitude": 1.0,
+                    "schedule": "24H",
+                },
+                "price": {
+                    "product": {
+                        "id": "01",
+                        "name": "Product 01",
+                        "abbreviation": "P01",
+                    },
+                    "price_eur_l": "1.234",
+                },
+            }
+        ],
+        "freshness": {
+            "fetched_at": "2026-09-27T00:00:00Z",
+            "age_seconds": 0.0,
+            "state": "miss",
+            "is_stale": False,
+        },
+    }
+    for forbidden in (
+        "IDEESS",
+        "PrecioProducto",
+        "ListaEESSPrecio",
+        "distance_km",
+        "reachability_status",
+        "estimated_",
+        "private",
+    ):
+        assert forbidden not in response.text
+
+
+def test_manual_empty_is_200_with_freshness() -> None:
+    fake = _manual_fake()
+    fake.station_batch = StationBatch((), SourceMetadata(None, None, None))
+    with _client(fake) as client:
+        response = client.get("/stations/search", params=SEARCH_PARAMS)
+    assert response.status_code == 200
+    assert response.json()["items"] == []
+    assert response.json()["freshness"]["state"] == "miss"
+
+
+def test_manual_stale_filtered_cache_remains_200() -> None:
+    fake = _manual_fake()
+    current = datetime(2026, 9, 27, tzinfo=UTC)
+
+    def clock() -> datetime:
+        return current
+
+    cached = CachingFuelPriceProvider(fake, now=clock)
+    with _client(cached) as client:
+        first = client.get("/stations/search", params=SEARCH_PARAMS)
+        current += timedelta(seconds=601)
+        fake.filtered_failure = ProviderTimeoutError("private/path", "secret")
+        stale = client.get("/stations/search", params=SEARCH_PARAMS)
+    assert first.status_code == stale.status_code == 200
+    assert stale.json()["items"] == first.json()["items"]
+    assert stale.json()["freshness"] == {
+        "fetched_at": first.json()["freshness"]["fetched_at"],
+        "age_seconds": 601.0,
+        "state": "stale",
+        "is_stale": True,
+    }
+    assert len(fake.filtered_calls) == 2
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("municipality_id", "abc"),
+        ("municipality_id", "1/2"),
+        ("fuel", "abc"),
+        ("fuel", "1/2"),
+    ],
+)
+def test_manual_invalid_id_syntax_is_422_without_filtered_call(
+    key: str, value: str
+) -> None:
+    fake = _manual_fake()
+    with _client(fake) as client:
+        response = client.get("/stations/search", params={**SEARCH_PARAMS, key: value})
+    assert response.status_code == 422
+    assert fake.filtered_calls == []
+
+
+def test_manual_unknown_fuel_is_422_without_filtered_call() -> None:
+    fake = _manual_fake()
+    with _client(fake) as client:
+        response = client.get(
+            "/stations/search", params={**SEARCH_PARAMS, "fuel": "0099"}
+        )
+    assert response.status_code == 422
+    assert response.json() == {"detail": "Unknown fuel product"}
+    assert fake.filtered_calls == []
+
+
+@pytest.mark.parametrize(
+    ("error", "status"),
+    [
+        (ProviderTimeoutError("private/path", "secret timeout"), 503),
+        (ProviderUnavailableError("private/path", "secret unavailable"), 503),
+        (ProviderHTTPError("private/path", 503), 503),
+        (ProviderHTTPError("private/path", 429), 503),
+        (ProviderHTTPError("private/path", 400), 502),
+        (ProviderSchemaError("private/path", "secret schema"), 502),
+    ],
+)
+def test_manual_filtered_provider_errors_keep_fixed_public_bodies(
+    error: Exception, status: int
+) -> None:
+    fake = _manual_fake()
+    fake.filtered_failure = error
+    with _client(fake) as client:
+        response = client.get("/stations/search", params=SEARCH_PARAMS)
+    assert response.status_code == status
+    assert response.json() == {
+        "detail": (
+            "Fuel data temporarily unavailable"
+            if status == 503
+            else "Fuel data response unavailable"
+        )
+    }
+    assert "private" not in response.text
+    assert "secret" not in response.text
+    assert len(fake.filtered_calls) == 1
+
+
+def test_manual_inconsistent_selected_price_is_502() -> None:
+    fake = _manual_fake()
+    fake.station_batch = StationBatch(
+        (_station("wrong", 1, FuelPrice(fake.products[0], Decimal("1.111"))),),
+        SourceMetadata(None, None, None),
+    )
+    with _client(fake) as client:
+        response = client.get("/stations/search", params=SEARCH_PARAMS)
+    assert response.status_code == 502
+    assert response.json() == {"detail": "Fuel data response unavailable"}

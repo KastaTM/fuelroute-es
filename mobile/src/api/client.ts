@@ -1,11 +1,13 @@
 import {
   type Fuel,
   type ListResponse,
+  type ManualStation,
   type Municipality,
   type NearbyStation,
   type Province,
   parseFuels,
   parseMunicipalities,
+  parseManualStations,
   parseNearbyStations,
   parseProvinces,
 } from './dto';
@@ -56,6 +58,18 @@ export function getNearbyStations(
     '/stations/nearby',
     parseNearbyStations,
     { ...params },
+    options,
+  );
+}
+
+export function searchStationsByMunicipality(
+  params: { municipalityId: string; fuelId: string },
+  options?: RequestOptions,
+): Promise<ListResponse<ManualStation>> {
+  return requestJson(
+    '/stations/search',
+    parseManualStations,
+    { municipality_id: params.municipalityId, fuel: params.fuelId },
     options,
   );
 }

@@ -3,6 +3,7 @@ import {
   getMunicipalities,
   getNearbyStations,
   getProvinces,
+  searchStationsByMunicipality,
 } from '../src/api/client';
 import {
   ApiHttpError,
@@ -291,4 +292,98 @@ test('HTTP boundary propagates caller abort and cleans its timeout', async () =>
   caller.abort();
   await expect(pending).rejects.toBeInstanceOf(ApiNetworkError);
   expect(fetchImpl.mock.calls[0][1]?.signal?.aborted).toBe(true);
+});
+
+describe('manual station API', () => {
+  const manual = { station, price: { product: fuel, price_eur_l: '1.500' } };
+  const params = { municipalityId: '02001', fuelId: '01' };
+
+  test('sends only textual municipality and fuel IDs, preserving zeroes', async () => {
+    const fetchImpl = fakeFetch({ items: [manual], freshness });
+    await expect(
+      searchStationsByMunicipality(params, options(fetchImpl)),
+    ).resolves.toEqual({
+      items: [manual],
+      freshness,
+    });
+    const url = new URL(fetchImpl.mock.calls[0][0] as string);
+    expect(url.pathname).toBe('/stations/search');
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      municipality_id: '02001',
+      fuel: '01',
+    });
+  });
+
+  test('accepts empty and stale responses', async () => {
+    const stale = { ...freshness, state: 'stale', is_stale: true };
+    await expect(
+      searchStationsByMunicipality(
+        params,
+        options(
+          fakeFetch({
+            items: [],
+            freshness: stale,
+          }),
+        ),
+      ),
+    ).resolves.toEqual({ items: [], freshness: stale });
+  });
+
+  test.each([502, 503])(
+    'preserves HTTP %i without exposing body',
+    async (status) => {
+      await expect(
+        searchStationsByMunicipality(
+          params,
+          options(
+            fakeFetch(
+              {
+                detail: 'private MITECO body',
+              },
+              status,
+            ),
+          ),
+        ),
+      ).rejects.toMatchObject({ status });
+    },
+  );
+
+  test('separates timeout, network and invalid payload', async () => {
+    jest.useFakeTimers();
+    try {
+      const pending = jest.fn(
+        (_url: string | URL | Request, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () =>
+              reject(new Error('aborted')),
+            );
+          }),
+      ) as unknown as typeof fetch;
+      const request = searchStationsByMunicipality(params, {
+        ...options(pending),
+        timeoutMs: 50,
+      });
+      jest.advanceTimersByTime(50);
+      await expect(request).rejects.toBeInstanceOf(ApiTimeoutError);
+    } finally {
+      jest.useRealTimers();
+    }
+    const network = jest.fn(async () => {
+      throw new Error('private network');
+    }) as unknown as typeof fetch;
+    await expect(
+      searchStationsByMunicipality(params, options(network)),
+    ).rejects.toBeInstanceOf(ApiNetworkError);
+    await expect(
+      searchStationsByMunicipality(
+        params,
+        options(
+          fakeFetch({
+            items: [{ ...manual, station: { id: 1 } }],
+            freshness,
+          }),
+        ),
+      ),
+    ).rejects.toBeInstanceOf(ApiPayloadError);
+  });
 });

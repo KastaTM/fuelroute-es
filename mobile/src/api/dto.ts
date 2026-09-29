@@ -44,6 +44,14 @@ export interface Station {
   schedule: string | null;
 }
 
+export interface ManualStation {
+  station: Station;
+  price: {
+    product: Fuel;
+    price_eur_l: string;
+  };
+}
+
 export interface NearbyStation {
   station: Station;
   price: {
@@ -230,6 +238,21 @@ export const parseProvinces = (value: unknown): ListResponse<Province> =>
 export const parseMunicipalities = (
   value: unknown,
 ): ListResponse<Municipality> => list(value, municipality);
+function manualStation(value: unknown): ManualStation {
+  const data = record(value, 'manual station');
+  const selectedPrice = record(data.price, 'price');
+  return {
+    station: station(data.station),
+    price: {
+      product: fuel(selectedPrice.product),
+      price_eur_l: decimal(selectedPrice.price_eur_l, 'price.price_eur_l'),
+    },
+  };
+}
+
+export const parseManualStations = (
+  value: unknown,
+): ListResponse<ManualStation> => list(value, manualStation);
 export const parseNearbyStations = (
   value: unknown,
 ): ListResponse<NearbyStation> => list(value, nearbyStation);

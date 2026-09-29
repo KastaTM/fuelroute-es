@@ -143,6 +143,7 @@ test.each([
 test('timeout has a distinct message and ignores late position', async () => {
   jest.useFakeTimers();
   const fake = gateway();
+  const onManualSearch = jest.fn();
   let resolvePosition!: (value: Coordinates) => void;
   fake.getCurrentPosition.mockImplementation(
     () =>
@@ -151,7 +152,9 @@ test('timeout has a distinct message and ignores late position', async () => {
       }),
   );
   try {
-    await render(<LocationPreparation gateway={fake} />);
+    await render(
+      <LocationPreparation gateway={fake} onManualSearch={onManualSearch} />,
+    );
     await explain();
     await fireEvent.press(screen.getByLabelText('Continuar con ubicación'));
     await waitFor(() =>
@@ -163,6 +166,12 @@ test('timeout has a distinct message and ignores late position', async () => {
         'La ubicación ha tardado demasiado. Inténtalo de nuevo.',
       ),
     ).toBeTruthy();
+    const permissionCalls = fake.requestForegroundPermission.mock.calls.length;
+    await fireEvent.press(screen.getByLabelText('Buscar por municipio'));
+    expect(onManualSearch).toHaveBeenCalledTimes(1);
+    expect(fake.requestForegroundPermission).toHaveBeenCalledTimes(
+      permissionCalls,
+    );
     await act(async () => resolvePosition(coordinates));
     expect(screen.queryByText(/Ubicación actual disponible/)).toBeNull();
   } finally {

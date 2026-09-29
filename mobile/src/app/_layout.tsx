@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Stack } from 'expo-router';
 
+import { ManualSearchProvider } from '../state/ManualSearchContext';
 import { NearbySearchProvider } from '../state/NearbySearchContext';
 import { VehicleProvider } from '../state/VehicleContext';
 import { createVehicleRepository } from '../storage/vehicleRepository';
@@ -11,7 +12,9 @@ export default function RootLayout() {
   return (
     <VehicleProvider repository={vehicleRepository}>
       <NearbySearchProvider>
-        <Stack screenOptions={{ headerShown: false }} />
+        <ManualSearchProvider>
+          <Stack screenOptions={{ headerShown: false }} />
+        </ManualSearchProvider>
       </NearbySearchProvider>
     </VehicleProvider>
   );

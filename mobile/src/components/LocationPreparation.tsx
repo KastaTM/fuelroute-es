@@ -33,10 +33,12 @@ export function LocationPreparation({
   gateway = expoLocationGateway,
   enabled = true,
   onReady,
+  onManualSearch,
 }: {
   gateway?: LocationGateway;
   enabled?: boolean;
   onReady?: (coordinates: Coordinates, preparation: NearbyPreparation) => void;
+  onManualSearch?: () => void;
 }) {
   const [rangeKm, setRangeKm] = useState('');
   const [liters, setLiters] = useState('');
@@ -194,6 +196,9 @@ export function LocationPreparation({
       ) : null}
       {active ? (
         <ActionButton label="Ubicación en curso…" onPress={() => {}} disabled />
+      ) : null}
+      {onManualSearch ? (
+        <ActionButton label="Buscar por municipio" onPress={onManualSearch} />
       ) : null}
       {state.status === 'idle' ? (
         <ActionButton

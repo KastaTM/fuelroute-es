@@ -73,6 +73,7 @@ export default function Index() {
           <Text>El catálogo de combustibles contiene datos antiguos.</Text>
         ) : null}
         <LocationPreparation
+          onManualSearch={() => router.push('/manual')}
           enabled={canSearchVehicle(vehicle)}
           onReady={(coordinates, preparation) => {
             const query = buildNearbyQuery(vehicle, coordinates, preparation);
