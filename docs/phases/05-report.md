@@ -49,7 +49,13 @@ Todos fueron aprobados por el propietario en el chat de Claude Code el 2026-11-2
 | E2 | Desviaciones clasificadas y justificadas | §5 | Verificado |
 | E3 | `05-report.md` y `docs/status.md` actualizados | Este informe y `docs/status.md` | Verificado |
 
-## 4. Hallazgos del smoke (no corregidos)
+## 4. Hallazgos del smoke
+
+**Actualización 2026-11-29:** el propietario aprobó corregir H1 y H4, y quedan corregidos en el [PR #11](https://github.com/KastaTM/fuelroute-es/pull/11):
+- H1: precalentamiento de la caché al arrancar y timeout de 30 s en la búsqueda cercana. Con la caché caliente, la primera búsqueda tarda 0,04 s.
+- H4: `--no-access-log` en los comandos documentados.
+
+Queda un margen residual de H1: el backend tarda entre 24 y 33 s en procesar el listado de MITECO, que se descarga en 1,6 s. Va como deuda técnica en §8. H2 y H3 siguen como limitaciones aceptables.
 
 | ID | Hallazgo | Evidencia | Clasificación propuesta | Recomendación |
 |---|---|---|---|---|
@@ -94,11 +100,11 @@ Solo se clasifican; no se ha implementado ninguna.
 - Decidir si se versiona el `include` que añade Expo en `mobile/tsconfig.json`.
 - npm 8.19.2 en el entorno local frente a npm 11 en la CI: fallos silenciosos del audit en local.
 - Sin Dependabot (fuera de alcance; irá en un PR posterior).
-- Los timeouts de cliente y la caché no se han ajustado con mediciones reales (H1).
+- Procesar el listado nacional de MITECO tarda entre 24 y 33 s, aunque la descarga son 1,6 s. Una búsqueda que llegue durante el precalentamiento o justo al caducar la caché (10 min) queda cerca del timeout de 30 s. Opciones: optimizar el parser o refrescar la caché en segundo plano antes de que caduque.
 
 ## 9. Prerrequisitos para la fase 5 en iOS
 
 - **Google Maps y el botón «Ir»:** en iOS, Google Maps puede no estar instalado. Hay que declarar `LSApplicationQueriesSchemes` (`comgooglemaps`) en `app.json` (`ios.infoPlist`) y prever un fallback a la URL web de Google Maps o a Apple Maps. En Expo Go no se pueden probar esquemas propios declarados; habrá que validar con `Linking.canOpenURL` y el fallback.
-- **Resolver H1 y H4** (o aceptarlos formalmente) antes de usar la app en la calle.
+- **H1 y H4** corregidos en el PR #11. Queda vigilar el margen residual de H1 (§8).
 - **Uso fuera de casa:** decidir dónde se aloja el backend. Hoy solo funciona en la LAN. Una build propia exigiría HTTPS (ATS) y Apple Developer Program, que no están autorizados.
 - **Revisión de Codex del PR #7** resuelta.
