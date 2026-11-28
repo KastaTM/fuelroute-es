@@ -11,7 +11,7 @@
 ## 1. Resumen
 
 - El código de la fase 4 está en `main` con CI verde ([PR #7](https://github.com/KastaTM/fuelroute-es/pull/7)), migrado a Expo SDK 58 y con la documentación adaptada a iOS.
-- El smoke en un iPhone 17 físico (iOS 27.2.1), con backend en la LAN y datos reales de MITECO, da E1–E13 en PASS.
+- El smoke en un iPhone 17 físico (iOS 27.2.1, Expo Go 58.0.5), con backend en la LAN y datos reales de MITECO, da E1–E13 en PASS.
 - El flujo de agentes v2 está instalado ([PR #4](https://github.com/KastaTM/fuelroute-es/pull/4)).
 - Quedan pendientes la revisión independiente de Codex del PR #7 y la decisión sobre cuatro hallazgos.
 
@@ -41,7 +41,7 @@ Todos fueron aprobados por el propietario en el chat de Claude Code el 2026-11-2
 | B3 | El log del job `mobile` muestra los exports de Android e iOS | Paso «Export iOS bundle»: `iOS Bundled 13895ms … (1169 modules)` · `Exported: dist`, además de `npm run bundle` (Android) | Verificado |
 | B4 | ADR 002 aceptado; README, `PROJECT_CONTEXT.md` y smoke reflejan iOS | `docs/decisions/002-ios-plataforma-prioritaria.md`, `README.md` («Ejecución en iPhone»), `PROJECT_CONTEXT.md` (decisiones de la fase 4), `docs/phase4-smoke.md` | Verificado |
 | B5 | Sin `.env.local` ni IP personal versionados | `git ls-files` solo devuelve `mobile/.env.example`; `git grep` de IPs privadas solo encuentra `10.0.2.2` y patrones de ejemplo; job `security` en success | Verificado |
-| B6 | Compatibilidad de Expo Go registrada | iPhone 17, iOS 27.2.1. SDK 57: incompatible («The installed version of Expo Go is for SDK 58.0.0»). SDK 58: la app abre. La versión de la app Expo Go está pendiente de que la aporte el propietario | Verificado en parte |
+| B6 | Compatibilidad de Expo Go registrada | iPhone 17, iOS 27.2.1, Expo Go 58.0.5 (admite SDK 58.0.0). SDK 57: incompatible («The installed version of Expo Go is for SDK 58.0.0»). SDK 58: la app abre | Verificado |
 | C1 | PR separado; `expo install --check` y `expo-doctor` sin errores; CI verde; sin cambios funcionales | PR #6: `Dependencies are up to date`, `20/20 checks passed`, [run 46161756267](https://github.com/KastaTM/fuelroute-es/actions/runs/46161756267) en success; solo `package.json` y el lock (npm 8.19.2, `lockfileVersion` 2). Revisión del ejecutor en lugar de Codex | Verificado (sin Codex) |
 | D1 | E1–E13 en PASS en el iPhone | [`docs/phase4-smoke.md`](../phase4-smoke.md), sobre `ec1fe03`, el 2026-11-28. E5, E11 y E12 en PASS con hallazgos u observaciones | Verificado |
 | D2 | E14, E15 y el log de uvicorn registrados | E14 y el log: hallazgos H3 y H4. E15: PASS. Línea del log tapada en el smoke | Verificado |
