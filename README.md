@@ -12,7 +12,7 @@ La referencia móvil para esta fase es Node **24.19.0**, igual que CI. Comprobar
 
 Usar `npm ci` para instalar. El lockfile actual es versión 2, generado con npm 8.19.2; npm posterior puede leerlo, pero regenerarlo con otra versión puede cambiar su formato o resolución. Mantener npm 8.19.2 al editar este lockfile durante la Fase 0; cualquier migración del gestor debe ser explícita y revisar su diff. CI usa el npm incluido con Node 24.19.0; la ejecución real del workflow sobre el SHA de Fase 0 está documentada más abajo. La versión efectiva de npm en ese run no se registró por separado. [Formato del lockfile en npm](https://docs.npmjs.com/cli/v11/configuring-npm/package-lock-json/).
 
-La selección de Expo SDK 57, React Native 0.86.3 y React 19.2.3 sigue la [tabla oficial de compatibilidad](https://docs.expo.dev/versions/v57.0.0/). Node 24 supera el mínimo 22.13. El archivo `backend/.python-version`, `backend/uv.lock` y `mobile/package-lock.json` fijan el entorno de ejecución y las dependencias resueltas. Actualizar SDK y lockfiles en un PR separado, con `expo install --check`, tests y bundle. Revisar soporte de Android/iOS del teléfono objetivo antes de publicarlo.
+La selección de Expo SDK 58, React Native 0.88.1 y React 19.3.0 sigue la [tabla oficial de compatibilidad](https://docs.expo.dev/versions/v58.0.0/). Node 24 supera el mínimo 22.13. El archivo `backend/.python-version`, `backend/uv.lock` y `mobile/package-lock.json` fijan el entorno de ejecución y las dependencias resueltas. Actualizar SDK y lockfiles en un PR separado, con `expo install --check`, `expo-doctor`, tests y bundles. iOS es la plataforma prioritaria ([ADR-002](docs/decisions/002-ios-plataforma-prioritaria.md)): en iOS, Expo Go solo admite el último SDK, así que el proyecto sigue la versión que admite el Expo Go de la App Store.
 
 ## Backend
 
@@ -48,10 +48,11 @@ npm.cmd run typecheck
 npm.cmd run test
 npx.cmd expo install --check
 npm.cmd run bundle
+npx.cmd expo export --platform ios
 npm.cmd start
 ```
 
-`bundle` exporta un bundle Android con Metro sin emulador. El arranque visual y la instalación en teléfono quedan pendientes de un dispositivo. `dist/` es generado y se ignora.
+`bundle` exporta un bundle Android con Metro sin emulador, y `expo export --platform ios` exporta el de iOS; los dos corren en CI. Ninguno sustituye la prueba en el iPhone. `dist/` es generado y se ignora. Al arrancar, `expo start` puede reescribir `mobile/tsconfig.json` (añade `include` para las rutas tipadas): no versionar ese cambio por accidente.
 
 ### Conexión móvil al backend
 
@@ -59,9 +60,29 @@ Expo Router arranca desde `expo-router/entry` y muestra la ruta `mobile/src/app/
 
 En el emulador Android, `localhost` apunta al emulador; `10.0.2.2` es el alias del host **solo para el emulador Android**. En un dispositivo físico usar una dirección alcanzable del ordenador en la LAN y mantenerla solo en la configuración local ignorada. Para esa prueba posterior, FastAPI deberá escuchar en una interfaz alcanzable, no solo `127.0.0.1`. No abrir el backend públicamente. El túnel de Expo no expone FastAPI automáticamente.
 
-### Ejecución reproducible en Android
+### Ejecución en iPhone (plataforma prioritaria)
 
-Metro/Expo sirve el código de la app; FastAPI sirve la API HTTP en otro proceso y puerto. Desde `backend/`, el entrypoint real es `app:app`:
+Metro/Expo sirve el código de la app y FastAPI sirve la API HTTP en otro proceso y puerto. No hace falta Mac ni Xcode: la app corre dentro de Expo Go.
+
+1. **Cuentas.** Instalar Expo Go desde la App Store e iniciar sesión. En el PC, iniciar sesión en Expo CLI con la **misma cuenta**: `npx.cmd expo login`, y comprobarlo con `npx.cmd expo whoami`. Si no coinciden, Expo Go muestra «You're signed in to Expo Go as … but not signed in to Expo CLI» y no abre el proyecto.
+2. **Red.** El iPhone y el PC tienen que estar en la **misma Wi‑Fi**. En Windows, esa red debe tener el perfil **Privado**. Algunas redes de invitados aíslan a los clientes y no sirven.
+3. **Permiso de «Red local».** La primera vez, iOS pide permiso de red local para Expo Go: concederlo. Si se denegó, activarlo en Ajustes → Privacidad y seguridad → Red local → Expo Go.
+4. **Backend en la LAN, solo en redes privadas.** Desde `backend/`, arrancar FastAPI en la IP del PC en la LAN:
+
+   ```powershell
+   uv run --locked uvicorn app:app --host '<LAN_IP_DEL_ORDENADOR>' --port 8000
+   ```
+
+   Sustituir el placeholder por la IP local del PC. No usar `0.0.0.0` en redes públicas, no abrir el servicio a Internet ni configurar port forwarding. Si el firewall de Windows pide una regla, limitarla al perfil Privado.
+5. **Comprobar `/health` desde Safari** en el iPhone: `http://<LAN_IP_DEL_ORDENADOR>:8000/health` debe devolver `{"status":"ok"}`. Si no carga, el problema es de red o de firewall, no de la app.
+6. **Configurar la app.** En `mobile/.env.local` (ignorado en Git; copiarlo desde `.env.example`), poner `EXPO_PUBLIC_API_URL=http://<LAN_IP_DEL_ORDENADOR>:8000`. No versionar esa IP.
+7. **Arrancar Expo.** Desde `mobile/`, ejecutar `npm.cmd start`. Abrir el proyecto en Expo Go desde «Development servers», o escanear el QR con la cámara. Reiniciar Expo después de cambiar `.env.local`.
+
+Si Expo Go muestra «Project is incompatible with this version of Expo Go», el SDK del proyecto no coincide con el de Expo Go: hace falta un PR de actualización de SDK ([ADR-002](docs/decisions/002-ios-plataforma-prioritaria.md)). El registro del smoke en el iPhone está en [docs/phase4-smoke.md](docs/phase4-smoke.md).
+
+### Ejecución en Android (opcional)
+
+Android sigue siendo compatible, pero no se valida en un dispositivo físico. Desde `backend/`, el entrypoint real es `app:app`:
 
 ```powershell
 uv sync --locked

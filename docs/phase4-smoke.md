@@ -1,8 +1,63 @@
-# Fase 4 — checklist manual de smoke Android
+# Fase 4 — checklist manual de smoke
 
-**Estado:** preparado, sin pasos marcados como PASS. Ejecutar y registrar observaciones en Android Emulator; repetir el flujo crítico en un Android físico antes de proponer el cierre de Fase 4. Los tests offline, un bundle Metro y `adb devices` no sustituyen evidencia visual/manual.
+**Plataforma obligatoria: iPhone físico con Expo Go** ([ADR-002](decisions/002-ios-plataforma-prioritaria.md)). La sección Android es opcional. Los tests offline, los bundles de Metro y arrancar Expo no sustituyen la evidencia visual en el dispositivo. Un estado desconocido no cuenta como PASS. Para registrar el smoke paso a paso, usar el skill `/ios-smoke-record`.
 
-## Preparación común
+## iPhone (obligatorio)
+
+### Preparación
+
+Seguir la sección «Ejecución en iPhone» del [README](../README.md#ejecución-en-iphone-plataforma-prioritaria):
+- misma cuenta en Expo Go y en Expo CLI;
+- misma Wi‑Fi con perfil Privado en Windows;
+- permiso de «Red local»;
+- backend en la IP de la LAN, solo en redes privadas;
+- `/health` comprobado desde Safari;
+- `EXPO_PUBLIC_API_URL` configurada en `mobile/.env.local`.
+
+Los catálogos y las estaciones necesitan que el backend alcance MITECO. Si MITECO no responde, se anota el error observado y el paso no cuenta como PASS.
+
+**No registrar** la IP de la LAN, coordenadas, direcciones ni nombres de la red Wi‑Fi. Para la distancia basta con «en línea recta, N km».
+
+### Cabecera
+
+| Campo | Valor |
+| --- | --- |
+| Fecha | AAAA-MM-DD |
+| Modelo de iPhone | Pendiente |
+| Versión de iOS | Pendiente |
+| Versión de Expo Go | Pendiente (SDK 58.0.0 según el propio Expo Go) |
+| SHA probado | Pendiente (SHA final del PR de la fase 4) |
+| Backend | En la LAN; `/health` OK desde Safari: Pendiente |
+
+### Pasos
+
+| Nº | Paso | Resultado | Observado |
+| --- | --- | --- | --- |
+| E1 | La app arranca en Expo Go | Pendiente en el SHA final | 2026-11-28: SDK 57 (`1a98cc7`) **FAIL**, «Project is incompatible with this version of Expo Go… for SDK 58.0.0». SDK 58 (`05a7459`, PR #6) **PASS**: la app abre; Metro `iOS Bundled … (1350 modules)` sin errores |
+| E2 | Crear el vehículo con un combustible del catálogo, editarlo, cerrar Expo Go del todo, reabrir: el vehículo sigue ahí | No ejecutado | |
+| E3 | Inicio muestra el vehículo; autonomía y litros son opcionales y aceptan valores válidos | No ejecutado | |
+| E4 | Aparece la explicación antes del permiso; se concede «Al usarse la app» | No ejecutado | |
+| E5 | Búsqueda cercana con GPS real: aparece el loading y luego estaciones reales | No ejecutado | |
+| E6 | Cada resultado muestra precio, distancia «en línea recta», estado de alcance según la autonomía y costes cuando proceden | No ejecutado | |
+| E7 | Se puede ordenar por distancia, por precio y por coste efectivo | No ejecutado | |
+| E8 | Al ir a Detalle y volver se conservan la lista y el orden, sin volver a pedir GPS | No ejecutado | |
+| E9 | Búsqueda manual por provincia, municipio y combustible sin GPS; al cambiar de provincia se invalida el municipio | No ejecutado | |
+| E10 | Los resultados manuales no muestran distancia, alcance ni costes; Detalle y volver funcionan | No ejecutado | |
+| E11 | Con el backend detenido aparece un error de conexión seguro (ni «sin resultados», ni URL, ni traza) | No ejecutado | |
+| E12 | Al reiniciar el backend, el reintento recupera el flujo | No ejecutado | |
+| E13 | Con el permiso revocado y denegado aparece «Buscar por municipio», que abre la búsqueda manual sin pedir GPS | No ejecutado | |
+| E14 | Con la Ubicación precisa desactivada, anotar el comportamiento. Si no hay aviso, es un hallazgo: no se corrige sin aprobación | No ejecutado | |
+| E15 | Con la fuente del sistema grande, anotar problemas de legibilidad | No ejecutado | |
+| Log | ¿El log de acceso de uvicorn registra `lat`/`lon` en `/stations/nearby`? Pegar una línea con los valores e IP tapados (`***`) | No ejecutado | |
+
+E1–E13 en PASS son condición de cierre (criterio D1 del brief 05). E14, E15 y el log se registran aunque no sean PASS (criterio D2).
+
+## Anexo: Android (opcional)
+
+Se conserva el procedimiento original. Ya no es condición de cierre.
+
+### Preparación común
+
 
 - Desde `backend/`: `uv sync --locked` y `uv run --locked uvicorn app:app --host 127.0.0.1 --port 8000` para el emulador. Confirmar `http://127.0.0.1:8000/health` desde el ordenador. Los catálogos y estaciones requieren que el backend alcance MITECO en la prueba real.
 - Desde `mobile/`: `npm.cmd ci`, copiar `.env.example` a `.env.local` y comprobar `EXPO_PUBLIC_API_URL=http://10.0.2.2:8000` para Android Emulator. Reiniciar Expo tras cambiar la variable.
@@ -10,7 +65,7 @@
 - Desde `mobile/`: `npm.cmd run android`, o `npm.cmd start` y pulsar `A` con el emulador abierto. Expo/Metro y FastAPI son procesos distintos. `10.0.2.2` es el alias del loopback del ordenador únicamente dentro de Android Emulator; `127.0.0.1` dentro del emulador apunta al propio emulador.
 - Para un Android físico, configurar `mobile/.env.local` con `EXPO_PUBLIC_API_URL=http://<LAN_IP_DEL_ORDENADOR>:8000`. Iniciar el backend en la interfaz LAN correspondiente y confirmar `/health` desde el navegador del teléfono. Ordenador y teléfono deben comunicarse por la misma red local o equivalente. Arrancar Expo con `npm.cmd start` y abrir el QR en Expo Go. Un túnel de Metro no expone FastAPI. No versionar la IP, abrir el backend a Internet ni hacer port forwarding.
 
-## A. Smoke visual en Android Emulator
+### A. Smoke visual en Android Emulator
 
 Registrar cada paso en la plantilla final. Usar una sesión con backend y MITECO accesibles; si el proveedor falla, anotar el error observado y repetir cuando esté disponible, sin convertirlo en PASS de resultados reales.
 
@@ -40,21 +95,21 @@ Registrar cada paso en la plantilla final. Usar una sesión con backend y MITECO
 | 22 | Pulsar «Ver» y comprobar los datos de detalle manual y, si aplica, el aviso stale. |
 | 23 | Volver a resultados manuales; comprobar que se conserva la lista sin nuevo GPS ni búsqueda automática. |
 
-## B. Error remoto y recuperación
+### B. Error remoto y recuperación
 
 1. Con app y backend funcionando, detener **temporalmente** FastAPI en su propia terminal.
 2. Ejecutar o reintentar una operación remota desde la app. Confirmar mensaje seguro de conexión/backend inaccesible, sin URL interna, excepción ni datos MITECO. Un error de conexión no debe mostrarse como «sin estaciones».
 3. Reiniciar FastAPI con el mismo comando y la misma URL local.
 4. Reintentar la operación. Confirmar que el flujo se recupera; anotar si MITECO no responde. No alterar DNS ni reglas de red para simular el error.
 
-## C. Permiso foreground rechazado
+### C. Permiso foreground rechazado
 
 1. En la UI de ajustes de Android del emulador o del teléfono, revocar/restablecer el permiso de ubicación de la app si ya se concedió.
 2. Desde Inicio, iniciar «Buscar cerca de mí», continuar y rechazar el permiso foreground.
 3. Confirmar el mensaje de permiso denegado y la acción «Buscar por municipio».
 4. Pulsar la acción manual; confirmar que se abre la pantalla de provincia sin nueva petición GPS. Si se activó una petición GPS antes, confirmar que su respuesta tardía no abre resultados nearby.
 
-## D. Android físico y evidencia
+### D. Android físico y evidencia
 
 Repetir los pasos críticos 1–4, 6–12, 15–16, 17–23 y B/C en Android físico usando una URL LAN local alcanzable. Comprobar GPS real, rechazo real y ambos flujos con datos reales. Registrar solo «URL LAN local utilizada»; no guardar la IP exacta ni datos personales sensibles en Git.
 
