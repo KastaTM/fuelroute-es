@@ -18,6 +18,15 @@ export default function Index() {
     state.status === 'ready' && state.vehicle !== null,
   );
 
+  // Manual search needs neither GPS nor the vehicle (ADR-001), so it stays
+  // reachable when no vehicle is saved or the saved one cannot be read.
+  const manualSearchButton = (
+    <ActionButton
+      label="Buscar por municipio"
+      onPress={() => router.push('/manual')}
+    />
+  );
+
   let content: React.ReactNode;
   if (state.status === 'loading') {
     content = <Text accessibilityLiveRegion="polite">Cargando vehículo…</Text>;
@@ -30,6 +39,7 @@ export default function Index() {
             : 'No se pudo leer el vehículo guardado.'}
         </Text>
         <ActionButton label="Reintentar" onPress={() => void retry()} />
+        {manualSearchButton}
       </View>
     );
   } else if (state.vehicle === null) {
@@ -40,6 +50,7 @@ export default function Index() {
           label="Configurar vehículo"
           onPress={() => router.push('/vehicle')}
         />
+        {manualSearchButton}
       </View>
     );
   } else {
