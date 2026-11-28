@@ -25,7 +25,7 @@ Los catálogos y las estaciones necesitan que el backend alcance MITECO. Si MITE
 | Fecha | 2026-11-28 |
 | Modelo de iPhone | iPhone 17 |
 | Versión de iOS | 27.2.1 |
-| Versión de Expo Go | Versión de la app pendiente (la aporta el propietario). Admite SDK 58.0.0, según el propio Expo Go |
+| Versión de Expo Go | 58.0.5 (admite SDK 58.0.0) |
 | SHA probado | `ec1fe03` (`main`, squash del PR #7) |
 | Backend | uvicorn en la IP de la LAN del PC (no se registra); `/health` OK desde Safari. Expo arrancado con `EXPO_PUBLIC_API_URL` como variable de entorno de la sesión, sin `.env.local` |
 

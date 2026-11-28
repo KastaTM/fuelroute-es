@@ -27,7 +27,7 @@ Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.
 |---|---|
 | Expo Go de la App Store abre SDK 57 | Fallido: «The installed version of Expo Go is for SDK 58.0.0» |
 | Smoke en iPhone 17 (iOS 27.2.1) sobre `ec1fe03` | Verificado: E1–E13 en PASS, E15 en PASS, E14 y el log registrados ([docs/phase4-smoke.md](phase4-smoke.md)) |
-| Versión de la app Expo Go | Pendiente (la aporta el propietario) |
+| Versión de la app Expo Go | Verificado: 58.0.5 (admite SDK 58.0.0) |
 
 ## DECISIONES RECIENTES
 
