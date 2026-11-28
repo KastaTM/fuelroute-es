@@ -19,6 +19,6 @@ Evidencia de cada fase o incremento de FuelRoute ES, versionada junto al código
 
 | Nº | Fase | Brief | Informe | Revisión |
 |---|---|---|---|---|
-| 05 | 4 — MVP móvil, cierre (iOS) + flujo de agentes v2 | [05-brief.md](05-brief.md) | Pendiente | Pendiente |
+| 05 | 4 — MVP móvil, cierre (iOS) + flujo de agentes v2 | [05-brief.md](05-brief.md) | [05-report.md](05-report.md) | Pendiente |
 
 Los briefs de las fases 0 a 3 no se versionaron: se gestionaron en el chat orquestador anterior. Su resultado está en los PR #1 a #3 y en `PROJECT_CONTEXT.md`.
