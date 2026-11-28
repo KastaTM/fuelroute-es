@@ -8,7 +8,7 @@ FuelRoute ES: app móvil personal para localizar y comparar gasolineras en Espa�
 
 ## FASE ACTIVA
 
-Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.md). Incremento en curso: B ([PR #7](https://github.com/KastaTM/fuelroute-es/pull/7), `phase4/mobile-mvp` → `main`).
+Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.md). Incrementos A0, A, B, C y D completados; E (revisión de Codex) pendiente. Informe: [docs/phases/05-report.md](phases/05-report.md).
 
 ## INCREMENTOS DEL BRIEF 05
 
@@ -17,18 +17,17 @@ Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.
 | A0: parches de Expo SDK 57 (excepción aprobada por el propietario) | [#5](https://github.com/KastaTM/fuelroute-es/pull/5) → `main` (`837f0b5`) | Verificado: fusionado con CI en success |
 | A: flujo de agentes v2 | [#4](https://github.com/KastaTM/fuelroute-es/pull/4) → `main` (`a800aaf`) | Verificado: fusionado; CI de `main` en success ([run 46156846435](https://github.com/KastaTM/fuelroute-es/actions/runs/46156846435)). A2 (carga de `AGENTS.md` en una sesión nueva) quedó como No ejecutado |
 | C: Expo SDK 57 → 58 (adelantado a B con aprobación del propietario) | [#6](https://github.com/KastaTM/fuelroute-es/pull/6) → `phase4/mobile-mvp` (`97b5e75`) | Verificado: fusionado con CI en success. Lo revisó el ejecutor a petición del propietario; no hubo revisión de Codex |
-| B: integración de la fase 4 y adaptación a iOS | [#7](https://github.com/KastaTM/fuelroute-es/pull/7) → `main` | Pendiente: PR en borrador |
-| D: smoke en el iPhone | — | Pendiente: solo E1 registrado |
-| E: revisión de Codex e informe | — | Pendiente |
+| B: integración de la fase 4 y adaptación a iOS | [#7](https://github.com/KastaTM/fuelroute-es/pull/7) → `main` (`ec1fe03`) | Verificado: fusionado por el propietario con CI en success ([run 46163034924](https://github.com/KastaTM/fuelroute-es/actions/runs/46163034924)); CI de `main` en success ([run 46163711255](https://github.com/KastaTM/fuelroute-es/actions/runs/46163711255)) |
+| D: smoke en el iPhone | [#8](https://github.com/KastaTM/fuelroute-es/pull/8) | Verificado: E1–E13 en PASS sobre `ec1fe03`; E14 y el log registrados como hallazgos; E15 en PASS |
+| E: revisión de Codex e informe | [#8](https://github.com/KastaTM/fuelroute-es/pull/8) | Informe hecho; revisión de Codex del PR #7 pendiente |
 
 ## VALIDACIÓN MANUAL
 
 | Hecho | Estado |
 |---|---|
 | Expo Go de la App Store abre SDK 57 | Fallido: «The installed version of Expo Go is for SDK 58.0.0» |
-| E1 con SDK 58 en el iPhone (`05a7459`) | Verificado: la app abre |
-| Smoke E2–E15 y log de uvicorn | No ejecutado |
-| Versión de iOS y de Expo Go | Pendiente (las aporta el propietario) |
+| Smoke en iPhone 17 (iOS 27.2.1) sobre `ec1fe03` | Verificado: E1–E13 en PASS, E15 en PASS, E14 y el log registrados ([docs/phase4-smoke.md](phase4-smoke.md)) |
+| Versión de la app Expo Go | Pendiente (la aporta el propietario) |
 
 ## DECISIONES RECIENTES
 
@@ -39,10 +38,12 @@ Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.
 
 ## BLOQUEOS Y RIESGOS
 
+- Hallazgos del smoke pendientes de decisión: H1 (timeouts en la búsqueda cercana) y H4 (`lat`/`lon` en el log de uvicorn) se proponen como «Corregir antes de cierre»; H2 y H3 como limitaciones aceptables. Detalle en [05-report.md](phases/05-report.md).
+
 - No hay ningún gasto autorizado: ni Apple Developer Program, ni EAS de pago, ni alojamiento.
 - Quedan avisos moderados de npm (`glob` y `minimatch`, a través de `@expo/*`) sin corrección compatible.
 - Las reglas `deny` de `.claude/settings.json` bloquean `gh pr merge` en las ramas que contienen el archivo, así que el merge de los PR contra `main` lo tiene que hacer el propietario. Esa protección no se ha modificado.
 
 ## PRÓXIMA ACCIÓN
 
-Terminar la CI del PR #7. Después: smoke en el iPhone (D), revisión de Codex del PR #7 e informe `05-report.md` (E).
+Revisión de Codex del PR #7 y decisión del orquestador sobre H1–H4 y sobre las desviaciones del MVP. Después, cierre formal de la fase 4.

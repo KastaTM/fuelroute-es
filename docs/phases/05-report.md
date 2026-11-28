@@ -1,0 +1,104 @@
+# Informe 05 — Fase 4 | Cierre del MVP móvil (iOS) + flujo de agentes v2
+
+| Campo | Valor |
+|---|---|
+| Brief | [05-brief.md](05-brief.md) |
+| Ejecutor | Claude Code (Claude Opus 5.5) |
+| Fecha | 2026-11-28 |
+| `main` al cierre del informe | `ec1fe03` (squash del PR #7) más el PR de este informe |
+| Estado propuesto | Lista para revisión del orquestador. Pendiente: la revisión de Codex del PR #7 (E1) y la decisión sobre los hallazgos H1–H4 |
+
+## 1. Resumen
+
+- El código de la fase 4 está en `main` con CI verde ([PR #7](https://github.com/KastaTM/fuelroute-es/pull/7)), migrado a Expo SDK 58 y con la documentación adaptada a iOS.
+- El smoke en un iPhone 17 físico (iOS 27.2.1), con backend en la LAN y datos reales de MITECO, da E1–E13 en PASS.
+- El flujo de agentes v2 está instalado ([PR #4](https://github.com/KastaTM/fuelroute-es/pull/4)).
+- Quedan pendientes la revisión independiente de Codex del PR #7 y la decisión sobre cuatro hallazgos.
+
+## 2. Cambios de orden y de proceso respecto al brief
+
+Todos fueron aprobados por el propietario en el chat de Claude Code el 2026-11-28.
+
+| Cambio | Motivo |
+|---|---|
+| **Incremento A0** ([PR #5](https://github.com/KastaTM/fuelroute-es/pull/5), parches de Expo SDK 57 en `main`), como excepción a la regla de dependencias | Los jobs `mobile` (`expo install --check`) y `security` (`npm audit`: 1 crítica y 4 altas) fallaban en `main` por deriva de dependencias |
+| **C antes de B**, como PR contra `phase4/mobile-mvp` ([PR #6](https://github.com/KastaTM/fuelroute-es/pull/6)) | Expo Go del iPhone solo admite SDK 58. Además, con SDK 57 `phase4` no pasaba `npm ci` (`ERESOLVE`: `expo-router` 57.0.32 arrastra `react-native-reanimated` 4.8.0) ni `security` (`decode-uri-component` a través de `expo-router` 57) |
+| **El ejecutor revisa y fusiona los PR de CI/CD** | Instrucción del propietario. Los PR #5 y #6 los fusionó el ejecutor; el #6, sin revisión de Codex. Los PR contra `main` desde ramas con `.claude/settings.json` (#4, #7) los fusionó el propietario, porque la regla `deny` bloquea `gh pr merge` y no se ha modificado |
+| **PR #7 fusionado antes del smoke y de la revisión de Codex** | Decisión del propietario. El smoke se hizo después, sobre `ec1fe03`; la revisión de Codex sigue pendiente |
+
+## 3. Criterios de aceptación
+
+| Nº | Criterio | Evidencia | Estado |
+|---|---|---|---|
+| A1 | PR de A fusionado con CI en success | PR #4 → `a800aaf`; CI de `main` [run 46156846435](https://github.com/KastaTM/fuelroute-es/actions/runs/46156846435) en success | Verificado |
+| A2 | Una sesión nueva de Claude Code carga `AGENTS.md` | No se pudo abrir una sesión nueva: la CLI no tenía sesión iniciada y el clasificador del modo automático denegó crearla desde la app. Base técnica: Claude Code 2.1.325 y ningún `CLAUDE.md` en el proyecto ni por encima. Es una deducción, no una evidencia | No ejecutado |
+| A3 | `scripts/check.ps1` con código 0 | Salida en el PR #4: 12/12 Verificado, `LASTEXITCODE=0` | Verificado |
+| A4 | `/quality-gates` produce la tabla con salida real | Tabla pegada en el PR #4 | Verificado |
+| A5 | `deny` bloquea el force push | Denegaciones reales en Bash y PowerShell con `--dry-run`, pegadas en el PR #4 | Verificado |
+| A6 | El diff de A no toca dependencias, `backend/` ni `mobile/src/` | `git diff --stat` en el PR #4: 10 archivos de documentación y configuración | Verificado |
+| B1 | PR de la fase 4 contra `main`, con plantilla y actualizado con `main` | PR #7; merge de `main` en `e913b15`; SHA final `2ea01f4` | Verificado |
+| B2 | CI del SHA final: `backend`, `mobile` y `security` en success | [run 46163034924](https://github.com/KastaTM/fuelroute-es/actions/runs/46163034924) | Verificado |
+| B3 | El log del job `mobile` muestra los exports de Android e iOS | Paso «Export iOS bundle»: `iOS Bundled 13895ms … (1169 modules)` · `Exported: dist`, además de `npm run bundle` (Android) | Verificado |
+| B4 | ADR 002 aceptado; README, `PROJECT_CONTEXT.md` y smoke reflejan iOS | `docs/decisions/002-ios-plataforma-prioritaria.md`, `README.md` («Ejecución en iPhone»), `PROJECT_CONTEXT.md` (decisiones de la fase 4), `docs/phase4-smoke.md` | Verificado |
+| B5 | Sin `.env.local` ni IP personal versionados | `git ls-files` solo devuelve `mobile/.env.example`; `git grep` de IPs privadas solo encuentra `10.0.2.2` y patrones de ejemplo; job `security` en success | Verificado |
+| B6 | Compatibilidad de Expo Go registrada | iPhone 17, iOS 27.2.1. SDK 57: incompatible («The installed version of Expo Go is for SDK 58.0.0»). SDK 58: la app abre. La versión de la app Expo Go está pendiente de que la aporte el propietario | Verificado en parte |
+| C1 | PR separado; `expo install --check` y `expo-doctor` sin errores; CI verde; sin cambios funcionales | PR #6: `Dependencies are up to date`, `20/20 checks passed`, [run 46161756267](https://github.com/KastaTM/fuelroute-es/actions/runs/46161756267) en success; solo `package.json` y el lock (npm 8.19.2, `lockfileVersion` 2). Revisión del ejecutor en lugar de Codex | Verificado (sin Codex) |
+| D1 | E1–E13 en PASS en el iPhone | [`docs/phase4-smoke.md`](../phase4-smoke.md), sobre `ec1fe03`, el 2026-11-28. E5, E11 y E12 en PASS con hallazgos u observaciones | Verificado |
+| D2 | E14, E15 y el log de uvicorn registrados | E14 y el log: hallazgos H3 y H4. E15: PASS. Línea del log tapada en el smoke | Verificado |
+| E1 | Revisión de Codex; cada bloqueante resuelto o escalado | — | Pendiente |
+| E2 | Desviaciones clasificadas y justificadas | §5 | Verificado |
+| E3 | `05-report.md` y `docs/status.md` actualizados | Este informe y `docs/status.md` | Verificado |
+
+## 4. Hallazgos del smoke (no corregidos)
+
+| ID | Hallazgo | Evidencia | Clasificación propuesta | Recomendación |
+|---|---|---|---|---|
+| H1 | Con el backend en marcha, la búsqueda cercana a veces da timeout («El servicio tarda demasiado en responder») y hacen falta 1–2 reintentos | E5 y E12. El cliente corta a los 10 s (`mobile/src/api/http.ts:44`); la caché del backend está fresca 10 min (`backend/fuelroute/providers/cache.py:19`). En el log solo consta la petición que terminó | **Corregir antes de cierre** (afecta al flujo principal) | Medir primero la latencia de `/stations/nearby` con la caché vacía y con la caché caliente. Según el resultado: subir el timeout solo de esa llamada, precalentar la caché al arrancar, o ambas cosas. Es un cambio pequeño y requiere aprobación |
+| H2 | Con el backend caído, la búsqueda cercana muestra el mensaje de timeout y no el de conexión | E11 | Limitación aceptable | Revisarlo junto con H1, para distinguir «no se puede conectar» de «tarda demasiado» |
+| H3 | Sin «Ubicación precisa», la app no avisa de que la ubicación es aproximada | E14 | Limitación aceptable para la fase 4 | Mostrar un aviso cuando iOS conceda solo ubicación aproximada, en la fase 5 o 6, porque afecta a la distancia y al alcance |
+| H4 | El log de acceso de uvicorn registra `lat` y `lon` con la precisión completa y la IP del cliente | Línea tapada en `docs/phase4-smoke.md` | **Corregir antes de cierre** (privacidad: §35 «No guardar GPS histórico sin necesidad», «Minimizar datos personales») | Desactivar el log de acceso de uvicorn (`--no-access-log`) en el comando documentado, o filtrar los parámetros de consulta en `/stations/nearby`. Es un cambio pequeño y requiere aprobación |
+
+## 5. Desviaciones del MVP (brief §4.E.2)
+
+Solo se clasifican; no se ha implementado ninguna.
+
+| Desviación | Referencia | Clasificación propuesta | Recomendación |
+|---|---|---|---|
+| No existe la ordenación «Recomendado» | §5.1 (ordenaciones mínimas) y §20 («en la primera versión puede ser equivalente a `Coste efectivo`») | Requiere cambio (menor) | Añadir «Recomendado» como alias explícito de coste efectivo cuando haya litros y consumo, y explicar en la UI qué significa. Puede ir en la fase 6 si el orquestador lo acepta como limitación |
+| La reserva de seguridad no es configurable en la UI (fija en el 20 % del backend) | §21 («La reserva será modificable») y §22 (persistencia de la reserva) | Limitación aceptable | El 20 % es un valor prudente. Dejar el campo y su persistencia para la fase 6 |
+| Falta el estado `near_limit` | §21 (estados de alcance) | Limitación aceptable | `possibly_reachable` ya descuenta la reserva. Antes de implementarlo hay que definir el umbral de «cerca del límite», que es una decisión de producto |
+| No hay varios vehículos para elegir el activo | §5.2 («al menos un vehículo guardado») | Limitación aceptable | El MVP exige al menos uno. La clave versionada `fuelroute.vehicle.v1` permite migrar más adelante |
+| El radio no se guarda (fijo en 25 km) | §22 (persistencia del «radio favorito») | Limitación aceptable | Se muestra en resultados («Radio de búsqueda: 25 km en línea recta»). Dejar el selector y su persistencia para la fase 6 |
+| No se calcula ahorro | §7 (indicador de ahorro) | Limitación aceptable (decisión vigente) | La decisión de la fase 3 lo excluye hasta que haya una referencia de comparación definida. Se mantiene |
+
+## 6. Incidencias
+
+- **Deriva de dependencias en `main`**, resuelta en el PR #5: `expo install --check` y `npm audit` fallaron sin cambios en el código.
+- **npm 8.19.2 devuelve exit 0 en `npm audit --package-lock-only` aunque haya avisos críticos;** npm 11 (el de la CI) devuelve 1. El audit se valida con npm 11 o en la CI.
+- **SDK 57 no se podía instalar con limpieza** después de sus últimos parches (`ERESOLVE` de `react-native-reanimated`). Se resolvió con el PR #6 (SDK 58).
+- **Migración a SDK 58:** `expo install expo@^58.0.0 --fix` falló con `ERESOLVE` (peer opcional `expo-symbols`). Se resolvió regenerando el lock desde cero.
+- **Expo Go en iOS** exige la misma cuenta en Expo Go y en Expo CLI (`npx expo login`).
+- **Al arrancar, `expo start` reescribe `mobile/tsconfig.json`** (añade `include` para las rutas tipadas). No se ha versionado; está documentado en el README.
+- **La regla `deny` de `gh pr merge` solo actúa en las ramas que contienen `.claude/settings.json`.** El PR #5 se fusionó desde una rama que todavía no lo tenía, a petición del propietario.
+- **En el PC, la red tenía el perfil «Público» en Windows.** El propietario la cambió a «Privado» para el smoke. El backend se probó en la IP de la LAN, que no se ha registrado.
+
+## 7. Riesgos
+
+- **Expo Go y el SDK:** cuando Expo publique un SDK nuevo, el iPhone dejará de abrir el proyecto hasta que se actualice ([ADR-002](../decisions/002-ios-plataforma-prioritaria.md)).
+- **MITECO:** H1 indica que la latencia en frío puede superar el timeout del cliente.
+- **La revisión de Codex del PR #7 se hace después del merge:** cualquier bloqueante exigirá un PR correctivo sobre `main`.
+- **Avisos moderados de npm** (`glob` y `minimatch`, a través de `@expo/*`) sin corrección compatible con SDK 58.
+
+## 8. Deuda técnica
+
+- Decidir si se versiona el `include` que añade Expo en `mobile/tsconfig.json`.
+- npm 8.19.2 en el entorno local frente a npm 11 en la CI: fallos silenciosos del audit en local.
+- Sin Dependabot (fuera de alcance; irá en un PR posterior).
+- Los timeouts de cliente y la caché no se han ajustado con mediciones reales (H1).
+
+## 9. Prerrequisitos para la fase 5 en iOS
+
+- **Google Maps y el botón «Ir»:** en iOS, Google Maps puede no estar instalado. Hay que declarar `LSApplicationQueriesSchemes` (`comgooglemaps`) en `app.json` (`ios.infoPlist`) y prever un fallback a la URL web de Google Maps o a Apple Maps. En Expo Go no se pueden probar esquemas propios declarados; habrá que validar con `Linking.canOpenURL` y el fallback.
+- **Resolver H1 y H4** (o aceptarlos formalmente) antes de usar la app en la calle.
+- **Uso fuera de casa:** decidir dónde se aloja el backend. Hoy solo funciona en la LAN. Una build propia exigiría HTTPS (ATS) y Apple Developer Program, que no están autorizados.
+- **Revisión de Codex del PR #7** resuelta.
