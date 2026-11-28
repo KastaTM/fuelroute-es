@@ -45,7 +45,7 @@ Todos fueron aprobados por el propietario en el chat de Claude Code el 2026-11-2
 | C1 | PR separado; `expo install --check` y `expo-doctor` sin errores; CI verde; sin cambios funcionales | PR #6: `Dependencies are up to date`, `20/20 checks passed`, [run 46161756267](https://github.com/KastaTM/fuelroute-es/actions/runs/46161756267) en success; solo `package.json` y el lock (npm 8.19.2, `lockfileVersion` 2). Revisión del ejecutor en lugar de Codex | Verificado (sin Codex) |
 | D1 | E1–E13 en PASS en el iPhone | [`docs/phase4-smoke.md`](../phase4-smoke.md), sobre `ec1fe03`, el 2026-11-28. E5, E11 y E12 en PASS con hallazgos u observaciones | Verificado |
 | D2 | E14, E15 y el log de uvicorn registrados | E14 y el log: hallazgos H3 y H4. E15: PASS. Línea del log tapada en el smoke | Verificado |
-| E1 | Revisión independiente; cada bloqueante resuelto o escalado | [05-review.md](05-review.md): la hizo el subagente `revisor` en lugar de Codex, por decisión del propietario del 29/11/2026. Sin bloqueantes; R1 (búsqueda manual inaccesible sin vehículo) se corrigió en el PR #13 por decisión del propietario | Verificado |
+| E1 | Revisión independiente; cada bloqueante resuelto o escalado | [05-review.md](05-review.md): la hizo el subagente `revisor` en lugar de Codex, por decisión del propietario del 29/11/2026. Sin bloqueantes; R1 (búsqueda manual inaccesible sin vehículo) se corrigió en el PR #13 por decisión del propietario; R2, R3, R5 y R6 son limitaciones aceptadas por el orquestador (29/11) | Verificado |
 | E2 | Desviaciones clasificadas y justificadas | §5 | Verificado |
 | E3 | `05-report.md` y `docs/status.md` actualizados | Este informe y `docs/status.md` | Verificado |
 
@@ -55,7 +55,7 @@ Todos fueron aprobados por el propietario en el chat de Claude Code el 2026-11-2
 - H1: precalentamiento de la caché al arrancar y timeout de 30 s en la búsqueda cercana. Con la caché caliente, la primera búsqueda tarda 0,04 s.
 - H4: `--no-access-log` en los comandos documentados.
 
-Queda un margen residual de H1: el backend tarda entre 24 y 33 s en procesar el listado de MITECO, que se descarga en 1,6 s. Va como deuda técnica en §8. H2 y H3 siguen como limitaciones aceptables.
+Queda un margen residual de H1: el backend tarda entre 24 y 33 s en procesar el listado de MITECO, que se descarga en 1,6 s. H2 y H3 pasan a la fase 5, por decisión del orquestador del 29/11/2026. El margen residual de H1 queda como **prioridad 5.0 de la fase 5** (§9).
 
 | ID | Hallazgo | Evidencia | Clasificación propuesta | Recomendación |
 |---|---|---|---|---|
@@ -66,16 +66,16 @@ Queda un margen residual de H1: el backend tarda entre 24 y 33 s en procesar el 
 
 ## 5. Desviaciones del MVP (brief §4.E.2)
 
-Solo se clasifican; no se ha implementado ninguna.
+Solo se clasifican; no se ha implementado ninguna. El orquestador decidió el 29/11/2026 (última columna).
 
-| Desviación | Referencia | Clasificación propuesta | Recomendación |
-|---|---|---|---|
-| No existe la ordenación «Recomendado» | §5.1 (ordenaciones mínimas) y §20 («en la primera versión puede ser equivalente a `Coste efectivo`») | Requiere cambio (menor) | Añadir «Recomendado» como alias explícito de coste efectivo cuando haya litros y consumo, y explicar en la UI qué significa. Puede ir en la fase 6 si el orquestador lo acepta como limitación |
-| La reserva de seguridad no es configurable en la UI (fija en el 20 % del backend) | §21 («La reserva será modificable») y §22 (persistencia de la reserva) | Limitación aceptable | El 20 % es un valor prudente. Dejar el campo y su persistencia para la fase 6 |
-| Falta el estado `near_limit` | §21 (estados de alcance) | Limitación aceptable | `possibly_reachable` ya descuenta la reserva. Antes de implementarlo hay que definir el umbral de «cerca del límite», que es una decisión de producto |
-| No hay varios vehículos para elegir el activo | §5.2 («al menos un vehículo guardado») | Limitación aceptable | El MVP exige al menos uno. La clave versionada `fuelroute.vehicle.v1` permite migrar más adelante |
-| El radio no se guarda (fijo en 25 km) | §22 (persistencia del «radio favorito») | Limitación aceptable | Se muestra en resultados («Radio de búsqueda: 25 km en línea recta»). Dejar el selector y su persistencia para la fase 6 |
-| No se calcula ahorro | §7 (indicador de ahorro) | Limitación aceptable (decisión vigente) | La decisión de la fase 3 lo excluye hasta que haya una referencia de comparación definida. Se mantiene |
+| Desviación | Referencia | Clasificación propuesta | Recomendación | Decisión del orquestador (29/11) |
+|---|---|---|---|---|
+| No existe la ordenación «Recomendado» | §5.1 (ordenaciones mínimas) y §20 («en la primera versión puede ser equivalente a `Coste efectivo`») | Requiere cambio (menor) | Añadir «Recomendado» como alias explícito de coste efectivo cuando haya litros y consumo, y explicar en la UI qué significa. Puede ir en la fase 6 si el orquestador lo acepta como limitación | **Fase 5** |
+| La reserva de seguridad no es configurable en la UI (fija en el 20 % del backend) | §21 («La reserva será modificable») y §22 (persistencia de la reserva) | Limitación aceptable | El 20 % es un valor prudente. Dejar el campo y su persistencia para la fase 6 | **Limitación aceptada; fase 6** |
+| Falta el estado `near_limit` | §21 (estados de alcance) | Limitación aceptable | `possibly_reachable` ya descuenta la reserva. Antes de implementarlo hay que definir el umbral de «cerca del límite», que es una decisión de producto | **Limitación aceptada; fase 6** |
+| No hay varios vehículos para elegir el activo | §5.2 («al menos un vehículo guardado») | Limitación aceptable | El MVP exige al menos uno. La clave versionada `fuelroute.vehicle.v1` permite migrar más adelante | **Limitación aceptada; fase 6** |
+| El radio no se guarda (fijo en 25 km) | §22 (persistencia del «radio favorito») | Limitación aceptable | Se muestra en resultados («Radio de búsqueda: 25 km en línea recta»). Dejar el selector y su persistencia para la fase 6 | **Limitación aceptada; fase 6** |
+| No se calcula ahorro | §7 (indicador de ahorro) | Limitación aceptable (decisión vigente) | La decisión de la fase 3 lo excluye hasta que haya una referencia de comparación definida. Se mantiene | **Excluido** |
 
 ## 6. Incidencias
 
@@ -100,11 +100,13 @@ Solo se clasifican; no se ha implementado ninguna.
 - Decidir si se versiona el `include` que añade Expo en `mobile/tsconfig.json`.
 - npm 8.19.2 en el entorno local frente a npm 11 en la CI: fallos silenciosos del audit en local.
 - Sin Dependabot (fuera de alcance; irá en un PR posterior).
-- Procesar el listado nacional de MITECO tarda entre 24 y 33 s, aunque la descarga son 1,6 s. Una búsqueda que llegue durante el precalentamiento o justo al caducar la caché (10 min) queda cerca del timeout de 30 s. Opciones: optimizar el parser o refrescar la caché en segundo plano antes de que caduque.
+- El margen residual de H1 pasó a §9 como prioridad 5.0 de la fase 5 (decisión del orquestador del 29/11/2026).
 
 ## 9. Prerrequisitos para la fase 5 en iOS
 
 - **Google Maps y el botón «Ir»:** en iOS, Google Maps puede no estar instalado. Hay que declarar `LSApplicationQueriesSchemes` (`comgooglemaps`) en `app.json` (`ios.infoPlist`) y prever un fallback a la URL web de Google Maps o a Apple Maps. En Expo Go no se pueden probar esquemas propios declarados; habrá que validar con `Linking.canOpenURL` y el fallback.
-- **H1 y H4** corregidos en el PR #11. Queda vigilar el margen residual de H1 (§8).
+- **Prioridad 5.0: margen residual de H1.** El refresco de la caché es síncrono al caducar (10 min de frescura, `backend/fuelroute/providers/cache.py:19`), así que tras 10 min de inactividad la primera búsqueda cercana tarda entre 25 y 33 s, al borde del timeout de 30 s del cliente. El procesamiento del listado de MITECO tarda entre 24 y 33 s, aunque la descarga son 1,6 s. La medición real en uso está en el re-smoke S4 de `docs/phase4-smoke.md`. Opciones: refresco en segundo plano antes de que caduque o servir el dato stale mientras se refresca, y optimizar el parser.
+- **Fase 5, decididas por el orquestador el 29/11/2026:** ordenación «Recomendado» (§5), H2 (distinguir el mensaje de conexión del de timeout) y H3 (aviso de ubicación aproximada).
+- **H1 y H4** corregidos en el PR #11.
 - **Uso fuera de casa:** decidir dónde se aloja el backend. Hoy solo funciona en la LAN. Una build propia exigiría HTTPS (ATS) y Apple Developer Program, que no están autorizados.
 - **R1** (búsqueda manual sin vehículo) corregido en el PR #13.
