@@ -1148,17 +1148,17 @@ El MVP se considera útil cuando desde el móvil se puede:
 
 ---
 
-# 31. Forma de trabajo con ChatGPT — Chat Orquestador
+# 31. Forma de trabajo — Orquestador (flujo v2)
 
-Este chat actuará como **orquestador del proyecto**.
+Desde el 28/11/2026 el **orquestador del proyecto** es el chat del Project FuelRoute-ES en Claude. Claude Code es el ejecutor con acceso al repositorio y Codex el revisor independiente (ver §45 y `docs/governance.md`).
 
 Sus responsabilidades serán:
 
 - mantener la visión global;
 - decidir qué fase toca;
-- dividir cada fase en tareas manejables;
-- preparar prompts precisos para Codex;
-- revisar resultados;
+- dividir cada fase en incrementos manejables;
+- redactar el brief de cada fase o incremento (`docs/phases/NN-brief.md`) para el ejecutor;
+- revisar resultados con la evidencia de GitHub (PR, CI y `docs/phases/`);
 - detectar decisiones de arquitectura;
 - impedir que el alcance crezca sin motivo;
 - mantener actualizado el roadmap;
@@ -1206,9 +1206,11 @@ Cuando Codex termine:
 
 ---
 
-# 33. Estrategia de uso de Codex
+# 33. Estrategia de uso del ejecutor y del revisor
 
-Los prompts deben:
+El ejecutor es Claude Code y el revisor independiente es Codex. Las instrucciones permanentes para ambos están en `AGENTS.md`; cada brief añade las de su fase.
+
+Los briefs deben:
 
 - dar contexto suficiente;
 - limitar claramente el alcance;
@@ -1222,9 +1224,9 @@ Los prompts deben:
 - no incluir secretos;
 - no asumir que una API funciona sin probarla.
 
-Siempre se indicará explícitamente:
+Siempre se indicará explícitamente, para el ejecutor y para el revisor:
 
-- modelo recomendado;
+- agente y modelo recomendado;
 - nivel de razonamiento recomendado;
 - justificación breve basada en calidad vs. consumo de tokens.
 
@@ -1409,12 +1411,14 @@ El objetivo es que cualquier nueva conversación o agente pueda leer `PROJECT_CO
 
 # 42. Protocolo explícito de chats y traspasos
 
-- **Este chat es el orquestador permanente.** Aquí se mantienen la fase activa, las decisiones, los problemas pendientes y la aprobación para avanzar.
-- **Un chat nuevo por fase de trabajo.** El orquestador indicará el momento exacto para abrirlo, propondrá su título y entregará un prompt autocontenido para pegar allí. Una corrección pequeña de la fase vigente puede continuar en el mismo chat de esa fase.
-- **Contexto compartido.** Cada chat de fase debe leer este documento y la documentación vigente del repositorio. Si no tiene acceso directo, el prompt llevará el contexto y las rutas necesarias. El repositorio será la fuente de verdad para el código y los resultados de pruebas.
-- **Codex.** Cada prompt indicará explícitamente el modelo disponible recomendado y el esfuerzo de razonamiento, con una justificación breve sobre calidad y consumo. Se concretarán al preparar la fase, según la complejidad real y los modelos disponibles en ese momento.
-- **Entrega al orquestador.** Al terminar cada fase, el usuario traerá un reporte del chat de trabajo con: objetivo alcanzado; commits o PR; archivos modificados; decisiones; pruebas y comandos con sus resultados; comprobación manual en móvil si procede; incidencias; limitaciones; próximos pasos propuestos. Se pegará el resultado completo cuando haya errores.
-- **Cierre.** El orquestador comprobará los criterios de aceptación con el reporte y las evidencias disponibles, pedirá arreglos en el chat de fase si hacen falta y solo entonces propondrá abrir el chat de la siguiente fase. No se dará por validada una prueba o un despliegue sin su resultado.
+Flujo v2, vigente desde el 28/11/2026. Sustituye al protocolo anterior de chats de fase.
+
+- **Orquestador permanente.** El chat del Project FuelRoute-ES en Claude mantiene la fase activa, las decisiones, los problemas pendientes y la aprobación para avanzar.
+- **Sin chats de fase.** El orquestador entrega el brief en `docs/phases/NN-brief.md`. El propietario lo deja en el repositorio y arranca una sesión de Claude Code (ejecutor), que lo lee junto con `AGENTS.md`. Una corrección pequeña puede continuar en la misma sesión.
+- **Contexto compartido.** El ejecutor y el revisor leen `AGENTS.md`, este documento, el README, `docs/decisions/` y `docs/phases/`. El repositorio es la fuente de verdad para el código y los resultados de pruebas.
+- **Modelos.** Cada brief indica el agente, el modelo y el esfuerzo de razonamiento recomendados para el ejecutor y el revisor, con una justificación breve sobre calidad y consumo.
+- **Entrega al orquestador.** La evidencia vive en GitHub: PR, runs de CI, `docs/phases/NN-report.md`, `NN-review.md` y `docs/status.md`. El propietario solo indica «PR #N listo» o «fase N lista para revisión» y pega lo que no esté en GitHub.
+- **Cierre.** El orquestador comprueba los criterios de aceptación con esa evidencia, pide arreglos mediante un brief o una corrección si hacen falta y solo entonces abre la fase siguiente. No se dará por validada una prueba o un despliegue sin su resultado.
 
 **Registro histórico (25/09/2026):** Fase 0 cerrada formalmente por el orquestador. Fase 1 activa; su primer incremento documentó el contrato MITECO antes de la implementación del parser.
 
@@ -1479,13 +1483,13 @@ Cerrar únicamente con lista de requisitos satisfechos y evidencia verificable: 
 
 ---
 
-# 45. Protocolo operativo Orquestador → Chat de fase → Codex
+# 45. Protocolo operativo Orquestador → Ejecutor → Revisor (flujo v2)
 
-1. **Orquestador:** anuncia una sola fase activa y entrega el prompt de arranque para un chat nuevo, con objetivo, alcance, criterios medibles, supuestos y documentación de referencia. Recomienda un modelo y esfuerzo de razonamiento disponibles para el prompt de Codex, ajustados a complejidad y consumo.
-2. **Chat de fase:** primero revisa contexto y estado real del repositorio. En las fases con código, redacta el primer prompt exacto para Codex, indicando explícitamente modelo y nivel de razonamiento. El usuario lo pega en Codex.
-3. **Bucle:** el usuario trae al chat de fase la respuesta de Codex, errores, diff o resultados. El chat de fase contrasta evidencias, indica qué falta y redacta el siguiente prompt exacto de respuesta a Codex, también con modelo y esfuerzo. Repite hasta completar la fase. Una salida resumida de Codex no sustituye resultados de tests y CI.
-4. **Informe:** al completar la fase, el chat de fase entrega un único reporte autocontenido para pegar aquí: objetivo, alcance implementado, rutas y commit/PR, decisiones/ADR, pruebas con comandos y resultados, estado de CI, revisión de seguridad y privacidad pertinente, prueba real en móvil si aplica, limitaciones y propuesta de siguiente fase.
-5. **Cierre:** el orquestador coteja reporte, criterios y evidencias. Si algo falta, devuelve instrucciones concretas para el mismo chat de fase. Si se cumple, declara cerrada la fase, actualiza el estado y proporciona el prompt del chat de la siguiente fase. Una pregunta o mejora puntual puede resolverse aquí sin alterar este circuito.
+1. **Orquestador** (chat del Project en Claude): anuncia una sola fase activa y entrega el brief `docs/phases/NN-brief.md` con objetivo, alcance por incrementos, criterios medibles con la evidencia esperada, riesgos, reglas y el agente, modelo y esfuerzo recomendados para el ejecutor y el revisor.
+2. **Ejecutor** (Claude Code): lee `AGENTS.md`, el brief y el estado real del repositorio. Antes de cada incremento presenta un plan con los archivos que va a tocar y espera la aprobación del propietario. Implementa en una rama `phaseN/*` o `chore/*`, con PR en borrador desde el primer commit para que CI corra en cada push. No hace merge ni force push.
+3. **Bucle:** el ejecutor valida con `scripts/check.ps1` y CI y copia la salida real; lo no ejecutado se marca «No ejecutado». Ante una decisión de alcance o arquitectura, para y pregunta al propietario. Las pruebas manuales en el iPhone las hace el propietario y el ejecutor las registra sin inventarlas.
+4. **Revisión e informe:** Codex revisa el PR contra el brief sin modificar código y deja `NN-review.md` o un comentario en el PR. El ejecutor resuelve o escala cada bloqueante y escribe `NN-report.md` (criterio → evidencia → estado, incidencias, riesgos y deuda) y actualiza `docs/status.md`.
+5. **Cierre:** el propietario hace el merge y avisa al orquestador («PR #N listo» o «fase N lista para revisión»). El orquestador coteja criterios y evidencias directamente en GitHub. Si algo falta, emite una corrección o un nuevo brief; si se cumple, declara cerrada la fase, actualiza el estado y prepara el brief de la siguiente. Una pregunta o mejora puntual puede resolverse en el chat del orquestador sin alterar este circuito.
 
 Este documento fija los requisitos y el proceso; el repositorio y sus pruebas son la fuente de verdad para la implementación. Registrar aquí cambios de visión o fase activa tras aprobarlos.
 

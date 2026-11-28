@@ -1,6 +1,17 @@
 # Gobierno del repositorio
 
-`main` es la rama de integración. Crear ramas cortas `feature/*` o `fix/*`, abrir un PR con la plantilla, ejecutar los checks y solicitar revisión humana. Resolver los comentarios y actualizar el PR con `main` antes de squash merge. No hacer cambios directos en `main` una vez esté protegida.
+`main` es la rama de integración. Crear ramas cortas `phaseN/<tema>` para el trabajo de una fase (por ejemplo, `phase4/mobile-mvp`) o `chore/<tema>` para mantenimiento, proceso o dependencias (por ejemplo, `chore/agent-workflow`). Abrir un PR en borrador con la plantilla desde el primer commit, ejecutar los checks (`scripts/check.ps1` en local y CI en GitHub) y solicitar revisión. Resolver los comentarios y actualizar el PR con `main` mediante merge (sin rebase ni force push) antes del squash merge, que hace el propietario. No hacer cambios directos en `main`.
+
+## Flujo de agentes v2 (desde el 28/11/2026)
+
+| Rol | Quién | Responsabilidad |
+|---|---|---|
+| Propietario | Mantenedor único | Aprueba planes y decisiones de alcance o arquitectura, hace push cuando el brief lo indica, ejecuta las pruebas en el iPhone y hace el merge. |
+| Orquestador | Chat del Project FuelRoute-ES en Claude | Mantiene la visión, decide la fase activa, redacta el brief (`docs/phases/NN-brief.md`) y cierra fases leyendo la evidencia en GitHub. |
+| Ejecutor | Claude Code en el PC del propietario | Lee [AGENTS.md](../AGENTS.md) y el brief, presenta un plan antes de cada incremento, implementa, abre PR en borrador, valida y escribe `NN-report.md` y `docs/status.md`. |
+| Revisor independiente | Codex | Revisa el PR contra el brief sin modificar código y deja `NN-review.md` o un comentario en el PR. |
+
+Ya no hay chats de fase. La evidencia vive en GitHub: PR, runs de CI y [docs/phases/](phases/README.md). El propietario solo pega en el chat del orquestador lo que no está en GitHub. Las reglas para los agentes están en [AGENTS.md](../AGENTS.md); los permisos de Claude Code en [.claude/settings.json](../.claude/settings.json) deniegan force push, push a `main`, `gh pr merge` y la lectura de `.env*`. Esas reglas cubren las formas habituales de los comandos, no todas: el límite real es la protección de `main` en GitHub.
 
 Los checks obligatorios son `backend`, `mobile` y `security` del workflow `CI`. `backend` valida instalación con lock, formato, lint, tipos y tests; `mobile` valida instalación con lock, lint, formato, tipos, tests, compatibilidad Expo y bundle Android; `security` detecta patrones de credenciales y archivos `.env` versionados, y bloquea hallazgos npm de severidad alta o crítica en dependencias de producción. La revisión de secretos es heurística y no sustituye una auditoría dedicada.
 
