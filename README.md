@@ -23,11 +23,11 @@ uv run --locked ruff format --check .
 uv run --locked ruff check .
 uv run --locked mypy
 uv run --locked python -m pytest -q
-uv run --locked uvicorn app:app --host 127.0.0.1 --port 8000
+uv run --locked uvicorn app:app --host 127.0.0.1 --port 8000 --no-access-log
 # En otra terminal: Invoke-RestMethod http://127.0.0.1:8000/health
 ```
 
-`GET /health` devuelve `{"status":"ok"}`. También están disponibles `GET /fuels`, `GET /provinces` y `GET /municipalities` (opcionalmente `?province_id=02`). Los catálogos responden con `items` normalizados y `freshness` (`fetched_at` UTC, `age_seconds`, `state`, `is_stale`). Una entrada stale utilizable responde 200 y se marca como tal. El primer acceso a un catálogo consulta MITECO; `/health` no lo hace. La API local puede arrancar sin `.env`; la URL del backend se configura en el móvil.
+`GET /health` devuelve `{"status":"ok"}`. Al arrancar, el backend precalienta en segundo plano la caché de estaciones (la descarga completa de MITECO tarda unos 25 s), así que la primera búsqueda cercana no espera esa descarga; `/health` responde desde el primer momento. También están disponibles `GET /fuels`, `GET /provinces` y `GET /municipalities` (opcionalmente `?province_id=02`). Los catálogos responden con `items` normalizados y `freshness` (`fetched_at` UTC, `age_seconds`, `state`, `is_stale`). Una entrada stale utilizable responde 200 y se marca como tal. El primer acceso a un catálogo consulta MITECO; `/health` no lo hace. La API local puede arrancar sin `.env`; la URL del backend se configura en el móvil.
 
 `GET /stations/nearby` conserva `lat`, `lon`, `fuel`, `radius_km` y `limit` opcional (1..100). `fuel` es el ID textual de `/fuels`, incluidos ceros iniciales; el radio Haversine es inclusivo. Acepta también `autonomy_km`, `safety_reserve_percent` (20 % por defecto), `consumption_l_100km`, `liters` y `sort_by` (`distance` por defecto, `price` o `effective_cost`). El límite se aplica tras ordenar todos los candidatos del radio; `effective_cost` requiere consumo y litros.
 
@@ -70,10 +70,12 @@ Metro/Expo sirve el código de la app y FastAPI sirve la API HTTP en otro proces
 4. **Backend en la LAN, solo en redes privadas.** Desde `backend/`, arrancar FastAPI en la IP del PC en la LAN:
 
    ```powershell
-   uv run --locked uvicorn app:app --host '<LAN_IP_DEL_ORDENADOR>' --port 8000
+   uv run --locked uvicorn app:app --host '<LAN_IP_DEL_ORDENADOR>' --port 8000 --no-access-log
    ```
 
    Sustituir el placeholder por la IP local del PC. No usar `0.0.0.0` en redes públicas, no abrir el servicio a Internet ni configurar port forwarding. Si el firewall de Windows pide una regla, limitarla al perfil Privado.
+
+   `--no-access-log` evita que uvicorn escriba en consola cada petición, que en `/stations/nearby` incluye `lat`, `lon` y la IP del teléfono (§35 de `PROJECT_CONTEXT.md`: minimizar datos personales). Para depurar sin ese flag, no pegar esas líneas sin tapar coordenadas e IP.
 5. **Comprobar `/health` desde Safari** en el iPhone: `http://<LAN_IP_DEL_ORDENADOR>:8000/health` debe devolver `{"status":"ok"}`. Si no carga, el problema es de red o de firewall, no de la app.
 6. **Configurar la app.** En `mobile/.env.local` (ignorado en Git; copiarlo desde `.env.example`), poner `EXPO_PUBLIC_API_URL=http://<LAN_IP_DEL_ORDENADOR>:8000`. No versionar esa IP.
 7. **Arrancar Expo.** Desde `mobile/`, ejecutar `npm.cmd start`. Abrir el proyecto en Expo Go desde «Development servers», o escanear el QR con la cámara. Reiniciar Expo después de cambiar `.env.local`.
@@ -86,7 +88,7 @@ Android sigue siendo compatible, pero no se valida en un dispositivo físico. De
 
 ```powershell
 uv sync --locked
-uv run --locked uvicorn app:app --host 127.0.0.1 --port 8000
+uv run --locked uvicorn app:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
 En otra terminal, `Invoke-RestMethod http://127.0.0.1:8000/health` debe devolver `status: ok`. El backend ligado al loopback del ordenador es suficiente para **Android Emulator**: dentro del emulador, `127.0.0.1` es el propio emulador y `10.0.2.2` es el alias especial del loopback del host. Desde `mobile/`, crear la configuración local ignorada y arrancar Expo:
@@ -104,7 +106,7 @@ Se necesita Android Emulator instalado y configurado; `npm.cmd run android` inic
 EXPO_PUBLIC_API_URL=http://<LAN_IP_DEL_ORDENADOR>:8000
 ```
 
-Arrancar FastAPI escuchando en la interfaz LAN correspondiente, por ejemplo desde `backend/` con `uv run --locked uvicorn app:app --host '<LAN_IP_DEL_ORDENADOR>' --port 8000`, sustituyendo el placeholder por la dirección local del ordenador. No versionar esa IP ni abrir el servicio a Internet; no configurar port forwarding del router. Si el firewall exige una regla, limitarla a la red o perfil privado. Verificar desde el navegador del teléfono `http://<LAN_IP_DEL_ORDENADOR>:8000/health`. Después, desde `mobile/`, ejecutar `npm.cmd start` y abrir el QR con Expo Go. Si se usa un túnel para alcanzar **Metro**, FastAPI sigue necesitando su propia URL alcanzable desde el teléfono: el túnel de Expo no lo expone.
+Arrancar FastAPI escuchando en la interfaz LAN correspondiente, por ejemplo desde `backend/` con `uv run --locked uvicorn app:app --host '<LAN_IP_DEL_ORDENADOR>' --port 8000 --no-access-log`, sustituyendo el placeholder por la dirección local del ordenador. No versionar esa IP ni abrir el servicio a Internet; no configurar port forwarding del router. Si el firewall exige una regla, limitarla a la red o perfil privado. Verificar desde el navegador del teléfono `http://<LAN_IP_DEL_ORDENADOR>:8000/health`. Después, desde `mobile/`, ejecutar `npm.cmd start` y abrir el QR con Expo Go. Si se usa un túnel para alcanzar **Metro**, FastAPI sigue necesitando su propia URL alcanzable desde el teléfono: el túnel de Expo no lo expone.
 
 `EXPO_PUBLIC_API_URL` se incorpora al JavaScript de la app y no admite secretos. `.env.example` es un ejemplo versionado, no la configuración personal. El [checklist de smoke de Fase 4](docs/phase4-smoke.md) separa las comprobaciones técnicas de la evidencia visual/manual.
 

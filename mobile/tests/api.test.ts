@@ -3,6 +3,7 @@ import {
   getMunicipalities,
   getNearbyStations,
   getProvinces,
+  NEARBY_TIMEOUT_MS,
   searchStationsByMunicipality,
 } from '../src/api/client';
 import {
@@ -220,6 +221,34 @@ describe('backend DTOs', () => {
 });
 
 describe('nearby query', () => {
+  test('waits up to 30 s by default because a cold backend cache is slow', async () => {
+    expect(NEARBY_TIMEOUT_MS).toBe(30000);
+    jest.useFakeTimers();
+    try {
+      let aborted = false;
+      const fetchImpl = jest.fn(
+        (_url: string | URL | Request, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => {
+              aborted = true;
+              reject(new Error('aborted'));
+            });
+          }),
+      ) as unknown as typeof fetch;
+      const pending = getNearbyStations(
+        { lat: 39, lon: -1, fuel: '01', radius_km: 10 },
+        options(fetchImpl),
+      );
+      jest.advanceTimersByTime(10000);
+      expect(aborted).toBe(false);
+      jest.advanceTimersByTime(20000);
+      await expect(pending).rejects.toBeInstanceOf(ApiTimeoutError);
+      expect(aborted).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   test('sends required fields and omits absent optionals', async () => {
     const fetchImpl = fakeFetch({ items: [], freshness });
     await getNearbyStations(
