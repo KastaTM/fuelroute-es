@@ -1,0 +1,122 @@
+import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { ActionButton } from '../components/ActionButton';
+import { LocationPreparation } from '../components/LocationPreparation';
+import { buildNearbyQuery, canSearchVehicle } from '../domain/nearbyQuery';
+import { useFuelCatalog } from '../hooks/useFuelCatalog';
+import { useNearbySearch } from '../state/NearbySearchContext';
+import { useVehicle } from '../state/VehicleContext';
+
+export default function Index() {
+  const router = useRouter();
+  const { state, retry } = useVehicle();
+  const { beginSearch } = useNearbySearch();
+  const fuels = useFuelCatalog(
+    state.status === 'ready' && state.vehicle !== null,
+  );
+
+  let content: React.ReactNode;
+  if (state.status === 'loading') {
+    content = <Text accessibilityLiveRegion="polite">Cargando vehículo…</Text>;
+  } else if (state.status === 'error') {
+    content = (
+      <View>
+        <Text accessibilityLiveRegion="polite">
+          {state.kind === 'invalid'
+            ? 'Los datos del vehículo guardado no se pueden leer. No se han borrado.'
+            : 'No se pudo leer el vehículo guardado.'}
+        </Text>
+        <ActionButton label="Reintentar" onPress={() => void retry()} />
+      </View>
+    );
+  } else if (state.vehicle === null) {
+    content = (
+      <View>
+        <Text>Aún no has configurado tu vehículo.</Text>
+        <ActionButton
+          label="Configurar vehículo"
+          onPress={() => router.push('/vehicle')}
+        />
+      </View>
+    );
+  } else {
+    const vehicle = state.vehicle;
+    const fuelName =
+      fuels.state.status === 'ready'
+        ? fuels.state.items.find((item) => item.id === vehicle.fuelId)?.name
+        : undefined;
+    content = (
+      <View>
+        <Text style={styles.nickname}>{vehicle.nickname}</Text>
+        <Text>Combustible: {fuelName ?? 'ID ' + vehicle.fuelId}</Text>
+        <Text>Consumo medio: {vehicle.averageConsumptionL100km} L/100 km</Text>
+        {fuels.state.status === 'loading' ? (
+          <Text accessibilityLiveRegion="polite">
+            Cargando nombre del combustible…
+          </Text>
+        ) : null}
+        {fuels.state.status === 'error' || fuels.state.status === 'empty' ? (
+          <View>
+            <Text accessibilityLiveRegion="polite">
+              No se pudo obtener el catálogo de combustibles.
+            </Text>
+            <ActionButton
+              label="Reintentar combustibles"
+              onPress={() => void fuels.retry()}
+            />
+          </View>
+        ) : null}
+        {fuels.state.status === 'ready' && fuels.state.isStale ? (
+          <Text>El catálogo de combustibles contiene datos antiguos.</Text>
+        ) : null}
+        <LocationPreparation
+          onManualSearch={() => router.push('/manual')}
+          enabled={canSearchVehicle(vehicle)}
+          onReady={(coordinates, preparation) => {
+            const query = buildNearbyQuery(vehicle, coordinates, preparation);
+            if (!query) return;
+            beginSearch(query);
+            router.push('/results');
+          }}
+        />
+        <ActionButton
+          label="Editar vehículo"
+          onPress={() => router.push('/vehicle')}
+        />
+      </View>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
+        <Text style={styles.title}>FuelRoute ES</Text>
+        {content}
+      </ScrollView>
+      <StatusBar style="auto" />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#fff' },
+  content: { padding: 24 },
+  title: {
+    fontSize: 26,
+    fontWeight: '700',
+    marginBottom: 24,
+    color: '#172033',
+  },
+  nickname: {
+    fontSize: 20,
+    fontWeight: '600',
+    marginBottom: 8,
+    color: '#172033',
+  },
+});

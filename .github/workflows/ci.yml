@@ -46,6 +46,8 @@ jobs:
       - run: npm run test
       - run: npx expo install --check
       - run: npm run bundle
+      - name: Export iOS bundle
+        run: npx expo export --platform ios
 
   security:
     runs-on: ubuntu-latest

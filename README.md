@@ -1,6 +1,6 @@
 # FuelRoute ES
 
-Base técnica iniciada en la Fase 0. La visión y las decisiones de producto están en [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md). El bootstrap entregó una API de salud, una pantalla Expo mínima y una consulta controlada a MITECO; las Fases 1 y 2 están cerradas y la Fase 3 está activa, pendiente de revisión y cierre.
+Base técnica iniciada en la Fase 0. La visión y las decisiones de producto están en [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md). El bootstrap entregó una API de salud, una pantalla Expo mínima y una consulta controlada a MITECO; las Fases 0–3 están cerradas y la Fase 4 — MVP móvil está activa, pendiente de revisión y cierre.
 
 ## Requisitos
 
@@ -12,7 +12,7 @@ La referencia móvil para esta fase es Node **24.19.0**, igual que CI. Comprobar
 
 Usar `npm ci` para instalar. El lockfile actual es versión 2, generado con npm 8.19.2; npm posterior puede leerlo, pero regenerarlo con otra versión puede cambiar su formato o resolución. Mantener npm 8.19.2 al editar este lockfile durante la Fase 0; cualquier migración del gestor debe ser explícita y revisar su diff. CI usa el npm incluido con Node 24.19.0; la ejecución real del workflow sobre el SHA de Fase 0 está documentada más abajo. La versión efectiva de npm en ese run no se registró por separado. [Formato del lockfile en npm](https://docs.npmjs.com/cli/v11/configuring-npm/package-lock-json/).
 
-La selección de Expo SDK 57, React Native 0.86.3 y React 19.2.3 sigue la [tabla oficial de compatibilidad](https://docs.expo.dev/versions/v57.0.0/). Node 24 supera el mínimo 22.13. El archivo `backend/.python-version`, `backend/uv.lock` y `mobile/package-lock.json` fijan el entorno de ejecución y las dependencias resueltas. Actualizar SDK y lockfiles en un PR separado, con `expo install --check`, tests y bundle. Revisar soporte de Android/iOS del teléfono objetivo antes de publicarlo.
+La selección de Expo SDK 58, React Native 0.88.1 y React 19.3.0 sigue la [tabla oficial de compatibilidad](https://docs.expo.dev/versions/v58.0.0/). Node 24 supera el mínimo 22.13. El archivo `backend/.python-version`, `backend/uv.lock` y `mobile/package-lock.json` fijan el entorno de ejecución y las dependencias resueltas. Actualizar SDK y lockfiles en un PR separado, con `expo install --check`, `expo-doctor`, tests y bundles. iOS es la plataforma prioritaria ([ADR-002](docs/decisions/002-ios-plataforma-prioritaria.md)): en iOS, Expo Go solo admite el último SDK, así que el proyecto sigue la versión que admite el Expo Go de la App Store.
 
 ## Backend
 
@@ -27,9 +27,13 @@ uv run --locked uvicorn app:app --host 127.0.0.1 --port 8000
 # En otra terminal: Invoke-RestMethod http://127.0.0.1:8000/health
 ```
 
-`GET /health` devuelve `{"status":"ok"}`. También están disponibles `GET /fuels`, `GET /provinces` y `GET /municipalities` (opcionalmente `?province_id=02`). Los catálogos responden con `items` normalizados y `freshness` (`fetched_at` UTC, `age_seconds`, `state`, `is_stale`). Una entrada stale utilizable responde 200 y se marca como tal. El primer acceso a un catálogo consulta MITECO; `/health` no lo hace. No se necesita `.env` para esta fase.
+`GET /health` devuelve `{"status":"ok"}`. También están disponibles `GET /fuels`, `GET /provinces` y `GET /municipalities` (opcionalmente `?province_id=02`). Los catálogos responden con `items` normalizados y `freshness` (`fetched_at` UTC, `age_seconds`, `state`, `is_stale`). Una entrada stale utilizable responde 200 y se marca como tal. El primer acceso a un catálogo consulta MITECO; `/health` no lo hace. La API local puede arrancar sin `.env`; la URL del backend se configura en el móvil.
 
 `GET /stations/nearby` conserva `lat`, `lon`, `fuel`, `radius_km` y `limit` opcional (1..100). `fuel` es el ID textual de `/fuels`, incluidos ceros iniciales; el radio Haversine es inclusivo. Acepta también `autonomy_km`, `safety_reserve_percent` (20 % por defecto), `consumption_l_100km`, `liters` y `sort_by` (`distance` por defecto, `price` o `effective_cost`). El límite se aplica tras ordenar todos los candidatos del radio; `effective_cost` requiere consumo y litros.
+
+`GET /stations/search?municipality_id=02001&fuel=01` permite buscar sin ubicación. Ambos parámetros son IDs oficiales numéricos conservados como texto, incluidos ceros iniciales. La respuesta contiene `items` normalizados (estación y precio del combustible elegido) y `freshness`; no incluye distancia, alcance ni costes de viaje. Se omiten estaciones sin precio publicado para ese combustible. La ruta resuelve el producto desde el catálogo y usa exclusivamente la operación filtrada del proveedor existente; sus errores mantienen la política pública 502/503. La [decisión de arquitectura](docs/decisions/001-manual-search-api.md) registra esta frontera. El móvil consulta solo el backend FuelRoute mediante su cliente HTTP, sin llamar directamente a MITECO.
+
+El MVP móvil usa provisionalmente un radio fijo de 25 km en línea recta para la búsqueda cercana. Está definido como `DEFAULT_NEARBY_RADIUS_KM` en `mobile/src/domain/nearbyQuery.ts`; no es distancia por carretera ni una preferencia persistida.
 
 La distancia es origen → estación en línea recta, no carretera, ida y vuelta ni desvío real. `possibly_reachable` solo indica alcance provisional: confirma la ruta; `not_reachable` indica fuera del margen incluso en línea recta. El coste de desplazamiento aproxima el combustible consumido valorándolo al precio de reposición de la estación candidata, no al precio histórico del depósito. Sin autonomía, litros o consumo, los campos que dependen de ellos son `null`; el coste efectivo solo existe con litros y consumo. No se calcula ahorro.
 
@@ -44,10 +48,73 @@ npm.cmd run typecheck
 npm.cmd run test
 npx.cmd expo install --check
 npm.cmd run bundle
+npx.cmd expo export --platform ios
 npm.cmd start
 ```
 
-`bundle` exporta un bundle Android con Metro sin emulador. El arranque visual y la instalación en teléfono quedan pendientes de un dispositivo. `dist/` es generado y se ignora.
+`bundle` exporta un bundle Android con Metro sin emulador, y `expo export --platform ios` exporta el de iOS; los dos corren en CI. Ninguno sustituye la prueba en el iPhone. `dist/` es generado y se ignora. Al arrancar, `expo start` puede reescribir `mobile/tsconfig.json` (añade `include` para las rutas tipadas): no versionar ese cambio por accidente.
+
+### Conexión móvil al backend
+
+Expo Router arranca desde `expo-router/entry` y muestra la ruta `mobile/src/app/index.tsx`. La instalación de Router incorpora `expo-router`, `react-native-safe-area-context`, `react-native-screens`, `expo-linking` y `expo-constants`; `expo-status-bar` ya existía. También se fija `react-dom` en la versión compatible del SDK para que `npm ci` resuelva su dependencia opcional sin conflicto con React. El cliente HTTP toma la base de `EXPO_PUBLIC_API_URL`, una URL HTTP(S) absoluta sin barra final significativa. La variable es pública en el bundle: no incluir secretos. Copiar `mobile/.env.example` a `mobile/.env.local` y ajustar la URL local; `.env.local` se ignora en Git. Reiniciar Expo tras cambiarla. Si falta o es inválida, el cliente produce un error de configuración al intentar consultar la API.
+
+En el emulador Android, `localhost` apunta al emulador; `10.0.2.2` es el alias del host **solo para el emulador Android**. En un dispositivo físico usar una dirección alcanzable del ordenador en la LAN y mantenerla solo en la configuración local ignorada. Para esa prueba posterior, FastAPI deberá escuchar en una interfaz alcanzable, no solo `127.0.0.1`. No abrir el backend públicamente. El túnel de Expo no expone FastAPI automáticamente.
+
+### Ejecución en iPhone (plataforma prioritaria)
+
+Metro/Expo sirve el código de la app y FastAPI sirve la API HTTP en otro proceso y puerto. No hace falta Mac ni Xcode: la app corre dentro de Expo Go.
+
+1. **Cuentas.** Instalar Expo Go desde la App Store e iniciar sesión. En el PC, iniciar sesión en Expo CLI con la **misma cuenta**: `npx.cmd expo login`, y comprobarlo con `npx.cmd expo whoami`. Si no coinciden, Expo Go muestra «You're signed in to Expo Go as … but not signed in to Expo CLI» y no abre el proyecto.
+2. **Red.** El iPhone y el PC tienen que estar en la **misma Wi‑Fi**. En Windows, esa red debe tener el perfil **Privado**. Algunas redes de invitados aíslan a los clientes y no sirven.
+3. **Permiso de «Red local».** La primera vez, iOS pide permiso de red local para Expo Go: concederlo. Si se denegó, activarlo en Ajustes → Privacidad y seguridad → Red local → Expo Go.
+4. **Backend en la LAN, solo en redes privadas.** Desde `backend/`, arrancar FastAPI en la IP del PC en la LAN:
+
+   ```powershell
+   uv run --locked uvicorn app:app --host '<LAN_IP_DEL_ORDENADOR>' --port 8000
+   ```
+
+   Sustituir el placeholder por la IP local del PC. No usar `0.0.0.0` en redes públicas, no abrir el servicio a Internet ni configurar port forwarding. Si el firewall de Windows pide una regla, limitarla al perfil Privado.
+5. **Comprobar `/health` desde Safari** en el iPhone: `http://<LAN_IP_DEL_ORDENADOR>:8000/health` debe devolver `{"status":"ok"}`. Si no carga, el problema es de red o de firewall, no de la app.
+6. **Configurar la app.** En `mobile/.env.local` (ignorado en Git; copiarlo desde `.env.example`), poner `EXPO_PUBLIC_API_URL=http://<LAN_IP_DEL_ORDENADOR>:8000`. No versionar esa IP.
+7. **Arrancar Expo.** Desde `mobile/`, ejecutar `npm.cmd start`. Abrir el proyecto en Expo Go desde «Development servers», o escanear el QR con la cámara. Reiniciar Expo después de cambiar `.env.local`.
+
+Si Expo Go muestra «Project is incompatible with this version of Expo Go», el SDK del proyecto no coincide con el de Expo Go: hace falta un PR de actualización de SDK ([ADR-002](docs/decisions/002-ios-plataforma-prioritaria.md)). El registro del smoke en el iPhone está en [docs/phase4-smoke.md](docs/phase4-smoke.md).
+
+### Ejecución en Android (opcional)
+
+Android sigue siendo compatible, pero no se valida en un dispositivo físico. Desde `backend/`, el entrypoint real es `app:app`:
+
+```powershell
+uv sync --locked
+uv run --locked uvicorn app:app --host 127.0.0.1 --port 8000
+```
+
+En otra terminal, `Invoke-RestMethod http://127.0.0.1:8000/health` debe devolver `status: ok`. El backend ligado al loopback del ordenador es suficiente para **Android Emulator**: dentro del emulador, `127.0.0.1` es el propio emulador y `10.0.2.2` es el alias especial del loopback del host. Desde `mobile/`, crear la configuración local ignorada y arrancar Expo:
+
+```powershell
+Copy-Item .env.example .env.local
+# .env.local: EXPO_PUBLIC_API_URL=http://10.0.2.2:8000
+npm.cmd ci
+npm.cmd run android
+```
+
+Se necesita Android Emulator instalado y configurado; `npm.cmd run android` inicia Expo y solicita abrir la app en el emulador. La URL `10.0.2.2` **no sirve para un teléfono físico**. En un Android físico, ordenador y teléfono deben comunicarse por la misma red local o una configuración equivalente. Configurar solo en `mobile/.env.local`:
+
+```text
+EXPO_PUBLIC_API_URL=http://<LAN_IP_DEL_ORDENADOR>:8000
+```
+
+Arrancar FastAPI escuchando en la interfaz LAN correspondiente, por ejemplo desde `backend/` con `uv run --locked uvicorn app:app --host '<LAN_IP_DEL_ORDENADOR>' --port 8000`, sustituyendo el placeholder por la dirección local del ordenador. No versionar esa IP ni abrir el servicio a Internet; no configurar port forwarding del router. Si el firewall exige una regla, limitarla a la red o perfil privado. Verificar desde el navegador del teléfono `http://<LAN_IP_DEL_ORDENADOR>:8000/health`. Después, desde `mobile/`, ejecutar `npm.cmd start` y abrir el QR con Expo Go. Si se usa un túnel para alcanzar **Metro**, FastAPI sigue necesitando su propia URL alcanzable desde el teléfono: el túnel de Expo no lo expone.
+
+`EXPO_PUBLIC_API_URL` se incorpora al JavaScript de la app y no admite secretos. `.env.example` es un ejemplo versionado, no la configuración personal. El [checklist de smoke de Fase 4](docs/phase4-smoke.md) separa las comprobaciones técnicas de la evidencia visual/manual.
+
+La búsqueda manual móvil se abre desde Inicio o después de un fallo de ubicación, permite elegir provincia, municipio y combustible desde los catálogos del backend y funciona sin GPS. Sin ubicación del usuario no se calcula ni muestra distancia. La selección y los resultados viven solo en memoria durante el flujo Manual → Resultados → Detalle.
+
+### Vehículo local (incremento 4.2)
+
+Inicio carga un único vehículo activo desde AsyncStorage. Si no existe, ofrece «Configurar vehículo»; «Mi vehículo» permite crearlo o editarlo. Se guarda bajo la clave versionada `fuelroute.vehicle.v1` como JSON con versión 1. La lectura y la escritura validan el vehículo; un registro incompatible no se borra automáticamente. AsyncStorage no cifra los datos, por lo que aquí solo se guardan los campos del vehículo y nunca credenciales, ubicación o búsquedas.
+
+El combustible se elige del catálogo `GET /fuels` usando el cliente HTTP existente. El ID se conserva como texto, incluidos ceros iniciales. El catálogo stale sigue siendo seleccionable y se señala como antiguo. Los errores de lectura, escritura y catálogo ofrecen mensajes aptos para usuario y reintento cuando corresponde.
 
 ## Spike MITECO
 

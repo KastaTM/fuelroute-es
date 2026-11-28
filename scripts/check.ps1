@@ -35,7 +35,8 @@ $mobileSteps = @(
     @{ Name = 'npm run typecheck';                    Exe = 'npm.cmd';  Args = @('run', 'typecheck') },
     @{ Name = 'npm run test';                         Exe = 'npm.cmd';  Args = @('run', 'test') },
     @{ Name = 'npx expo install --check';             Exe = 'npx.cmd';  Args = @('expo', 'install', '--check') },
-    @{ Name = 'npm run bundle';                       Exe = 'npm.cmd';  Args = @('run', 'bundle') }
+    @{ Name = 'npm run bundle';                       Exe = 'npm.cmd';  Args = @('run', 'bundle') },
+    @{ Name = 'npx expo export --platform ios';       Exe = 'npx.cmd';  Args = @('expo', 'export', '--platform', 'ios') }
 )
 
 $plan = @()
