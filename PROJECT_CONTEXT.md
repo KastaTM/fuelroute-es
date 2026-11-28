@@ -1150,7 +1150,7 @@ El MVP se considera útil cuando desde el móvil se puede:
 
 # 31. Forma de trabajo — Orquestador (flujo v2)
 
-Desde el 28/11/2026 el **orquestador del proyecto** es el chat del Project FuelRoute-ES en Claude. Claude Code es el ejecutor con acceso al repositorio y Codex el revisor independiente (ver §45 y `docs/governance.md`).
+Desde el 28/11/2026 el **orquestador del proyecto** es el chat del Project FuelRoute-ES en Claude. Claude Code es el ejecutor con acceso al repositorio. Desde el 29/11/2026 no se usa Codex: la revisión independiente la hace el ejecutor con su subagente `revisor`, que trabaja sin el contexto de la sesión, y la decide el propietario (ver §45 y `docs/governance.md`).
 
 Sus responsabilidades serán:
 
@@ -1186,13 +1186,13 @@ Archivos esperados
 Criterios de aceptación
 Tests obligatorios
 Riesgos
-Prompt recomendado para Codex
+Agente, modelo y esfuerzo recomendados para el ejecutor
 Modelo / nivel de razonamiento recomendado
 Cómo validar manualmente
 Qué información devolver al orquestador
 ```
 
-Cuando Codex termine:
+Cuando el ejecutor termine:
 
 1. El usuario pega el resumen/resultados.
 2. El orquestador los analiza.
@@ -1208,7 +1208,7 @@ Cuando Codex termine:
 
 # 33. Estrategia de uso del ejecutor y del revisor
 
-El ejecutor es Claude Code y el revisor independiente es Codex. Las instrucciones permanentes para ambos están en `AGENTS.md`; cada brief añade las de su fase.
+El ejecutor es Claude Code. La revisión independiente la hace su subagente `revisor`, sin el contexto de la sesión; desde el 29/11/2026 no se usa Codex. Las instrucciones permanentes están en `AGENTS.md`; cada brief añade las de su fase.
 
 Los briefs deben:
 
@@ -1456,7 +1456,7 @@ Se trata como un producto mantenible durante años y apto para una futura public
 ## Repositorio y revisión
 
 - Ramas de trabajo cortas; cambios mediante PR con descripción, riesgos, capturas o vídeo de UI cuando corresponda, comandos y resultados de prueba, y referencias a requisitos y ADR.
-- Proteger la rama principal: checks obligatorios, PR actualizado con base, revisión humana del propio usuario, resolución de comentarios y bloqueo de cambios directos cuando el servicio lo permita. La revisión por IA/Codex complementa la humana; no constituye evidencia de que una prueba haya pasado.
+- Proteger la rama principal: checks obligatorios, PR actualizado con base, revisión humana del propio usuario, resolución de comentarios y bloqueo de cambios directos cuando el servicio lo permita. La revisión por IA (subagente `revisor`) complementa la humana; no constituye evidencia de que una prueba haya pasado.
 - Plantillas de issue, PR y ADR; CODEOWNERS solo si hay revisores reales. Registrar el alcance de cada cambio, sus criterios de aceptación y su evidencia. Evitar métricas decorativas.
 - Integración de dependencias automatizada con actualización periódica, alertas de seguridad y changelog; PRs pequeños para migraciones de SDK y pruebas en el dispositivo real.
 
@@ -1479,7 +1479,7 @@ Se trata como un producto mantenible durante años y apto para una futura public
 
 ## Criterio de cierre por fase
 
-Cerrar únicamente con lista de requisitos satisfechos y evidencia verificable: hash/PR, checks de CI, comandos y resultados, pruebas manuales, capturas cuando proceda, documentación/ADR y riesgos abiertos. «Hecho» no significa que Codex haya escrito código; el orquestador revisa el reporte y decide formalmente el avance.
+Cerrar únicamente con lista de requisitos satisfechos y evidencia verificable: hash/PR, checks de CI, comandos y resultados, pruebas manuales, capturas cuando proceda, documentación/ADR y riesgos abiertos. «Hecho» no significa que un agente haya escrito código; el orquestador revisa el reporte y decide formalmente el avance.
 
 ---
 
@@ -1488,7 +1488,7 @@ Cerrar únicamente con lista de requisitos satisfechos y evidencia verificable: 
 1. **Orquestador** (chat del Project en Claude): anuncia una sola fase activa y entrega el brief `docs/phases/NN-brief.md` con objetivo, alcance por incrementos, criterios medibles con la evidencia esperada, riesgos, reglas y el agente, modelo y esfuerzo recomendados para el ejecutor y el revisor.
 2. **Ejecutor** (Claude Code): lee `AGENTS.md`, el brief y el estado real del repositorio. Antes de cada incremento presenta un plan con los archivos que va a tocar y espera la aprobación del propietario. Implementa en una rama `phaseN/*` o `chore/*`, con PR en borrador desde el primer commit para que CI corra en cada push. No hace merge ni force push.
 3. **Bucle:** el ejecutor valida con `scripts/check.ps1` y CI y copia la salida real; lo no ejecutado se marca «No ejecutado». Ante una decisión de alcance o arquitectura, para y pregunta al propietario. Las pruebas manuales en el iPhone las hace el propietario y el ejecutor las registra sin inventarlas.
-4. **Revisión e informe:** Codex revisa el PR contra el brief sin modificar código y deja `NN-review.md` o un comentario en el PR. El ejecutor resuelve o escala cada bloqueante y escribe `NN-report.md` (criterio → evidencia → estado, incidencias, riesgos y deuda) y actualiza `docs/status.md`.
+4. **Revisión e informe:** el subagente `revisor` del ejecutor revisa el PR contra el brief sin modificar código, el ejecutor verifica cada hallazgo y lo deja en `NN-review.md`, y el propietario decide sobre los bloqueantes. El ejecutor resuelve o escala cada bloqueante y escribe `NN-report.md` (criterio → evidencia → estado, incidencias, riesgos y deuda) y actualiza `docs/status.md`.
 5. **Cierre:** el propietario hace el merge y avisa al orquestador («PR #N listo» o «fase N lista para revisión»). El orquestador coteja criterios y evidencias directamente en GitHub. Si algo falta, emite una corrección o un nuevo brief; si se cumple, declara cerrada la fase, actualiza el estado y prepara el brief de la siguiente. Una pregunta o mejora puntual puede resolverse en el chat del orquestador sin alterar este circuito.
 
 Este documento fija los requisitos y el proceso; el repositorio y sus pruebas son la fuente de verdad para la implementación. Registrar aquí cambios de visión o fase activa tras aprobarlos.
