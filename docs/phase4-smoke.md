@@ -61,7 +61,7 @@ Se conserva el procedimiento original. Ya no es condición de cierre.
 ### Preparación común
 
 
-- Desde `backend/`: `uv sync --locked` y `uv run --locked uvicorn app:app --host 127.0.0.1 --port 8000` para el emulador. Confirmar `http://127.0.0.1:8000/health` desde el ordenador. Los catálogos y estaciones requieren que el backend alcance MITECO en la prueba real.
+- Desde `backend/`: `uv sync --locked` y `uv run --locked uvicorn app:app --host 127.0.0.1 --port 8000 --no-access-log` para el emulador. Confirmar `http://127.0.0.1:8000/health` desde el ordenador. Los catálogos y estaciones requieren que el backend alcance MITECO en la prueba real.
 - Desde `mobile/`: `npm.cmd ci`, copiar `.env.example` a `.env.local` y comprobar `EXPO_PUBLIC_API_URL=http://10.0.2.2:8000` para Android Emulator. Reiniciar Expo tras cambiar la variable.
 - Tener Android Emulator instalado y un AVD disponible. Comprobar `adb version` y `adb devices`; arrancar el emulador si no aparece. Dar al emulador una ubicación simulada válida en España mediante sus controles.
 - Desde `mobile/`: `npm.cmd run android`, o `npm.cmd start` y pulsar `A` con el emulador abierto. Expo/Metro y FastAPI son procesos distintos. `10.0.2.2` es el alias del loopback del ordenador únicamente dentro de Android Emulator; `127.0.0.1` dentro del emulador apunta al propio emulador.

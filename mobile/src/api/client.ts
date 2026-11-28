@@ -50,6 +50,10 @@ export function getMunicipalities(
   );
 }
 
+// A cold backend cache downloads every MITECO station (~25 s), longer than the
+// default 10 s timeout. A caller-provided timeoutMs still takes precedence.
+export const NEARBY_TIMEOUT_MS = 30000;
+
 export function getNearbyStations(
   params: NearbyParams,
   options?: RequestOptions,
@@ -58,7 +62,7 @@ export function getNearbyStations(
     '/stations/nearby',
     parseNearbyStations,
     { ...params },
-    options,
+    { timeoutMs: NEARBY_TIMEOUT_MS, ...options },
   );
 }
 

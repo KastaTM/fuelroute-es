@@ -38,7 +38,7 @@ Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.
 
 ## BLOQUEOS Y RIESGOS
 
-- Hallazgos del smoke pendientes de decisión: H1 (timeouts en la búsqueda cercana) y H4 (`lat`/`lon` en el log de uvicorn) se proponen como «Corregir antes de cierre»; H2 y H3 como limitaciones aceptables. Detalle en [05-report.md](phases/05-report.md).
+- Hallazgos del smoke: H1 (timeouts en la búsqueda cercana) y H4 (`lat`/`lon` en el log de uvicorn) corregidos en el [PR #11](https://github.com/KastaTM/fuelroute-es/pull/11). Queda un margen residual de H1: el backend tarda entre 24 y 33 s en procesar el listado de MITECO. H2 y H3 siguen como limitaciones aceptables. Detalle en [05-report.md](phases/05-report.md).
 
 - No hay ningún gasto autorizado: ni Apple Developer Program, ni EAS de pago, ni alojamiento.
 - Quedan avisos moderados de npm (`glob` y `minimatch`, a través de `@expo/*`) sin corrección compatible.
@@ -46,4 +46,4 @@ Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.
 
 ## PRÓXIMA ACCIÓN
 
-Revisión de Codex del PR #7 y decisión del orquestador sobre H1–H4 y sobre las desviaciones del MVP. Después, cierre formal de la fase 4.
+Revisión de Codex del PR #7 y decisión del orquestador sobre las desviaciones del MVP. Después, cierre formal de la fase 4.
