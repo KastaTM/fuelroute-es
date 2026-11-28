@@ -22,35 +22,37 @@ Los catálogos y las estaciones necesitan que el backend alcance MITECO. Si MITE
 
 | Campo | Valor |
 | --- | --- |
-| Fecha | AAAA-MM-DD |
-| Modelo de iPhone | Pendiente |
-| Versión de iOS | Pendiente |
-| Versión de Expo Go | Pendiente (SDK 58.0.0 según el propio Expo Go) |
-| SHA probado | Pendiente (SHA final del PR de la fase 4) |
-| Backend | En la LAN; `/health` OK desde Safari: Pendiente |
+| Fecha | 2026-11-28 |
+| Modelo de iPhone | iPhone 17 |
+| Versión de iOS | 27.2.1 |
+| Versión de Expo Go | Versión de la app pendiente (la aporta el propietario). Admite SDK 58.0.0, según el propio Expo Go |
+| SHA probado | `ec1fe03` (`main`, squash del PR #7) |
+| Backend | uvicorn en la IP de la LAN del PC (no se registra); `/health` OK desde Safari. Expo arrancado con `EXPO_PUBLIC_API_URL` como variable de entorno de la sesión, sin `.env.local` |
 
 ### Pasos
 
 | Nº | Paso | Resultado | Observado |
 | --- | --- | --- | --- |
-| E1 | La app arranca en Expo Go | Pendiente en el SHA final | 2026-11-28: SDK 57 (`1a98cc7`) **FAIL**, «Project is incompatible with this version of Expo Go… for SDK 58.0.0». SDK 58 (`05a7459`, PR #6) **PASS**: la app abre; Metro `iOS Bundled … (1350 modules)` sin errores |
-| E2 | Crear el vehículo con un combustible del catálogo, editarlo, cerrar Expo Go del todo, reabrir: el vehículo sigue ahí | No ejecutado | |
-| E3 | Inicio muestra el vehículo; autonomía y litros son opcionales y aceptan valores válidos | No ejecutado | |
-| E4 | Aparece la explicación antes del permiso; se concede «Al usarse la app» | No ejecutado | |
-| E5 | Búsqueda cercana con GPS real: aparece el loading y luego estaciones reales | No ejecutado | |
-| E6 | Cada resultado muestra precio, distancia «en línea recta», estado de alcance según la autonomía y costes cuando proceden | No ejecutado | |
-| E7 | Se puede ordenar por distancia, por precio y por coste efectivo | No ejecutado | |
-| E8 | Al ir a Detalle y volver se conservan la lista y el orden, sin volver a pedir GPS | No ejecutado | |
-| E9 | Búsqueda manual por provincia, municipio y combustible sin GPS; al cambiar de provincia se invalida el municipio | No ejecutado | |
-| E10 | Los resultados manuales no muestran distancia, alcance ni costes; Detalle y volver funcionan | No ejecutado | |
-| E11 | Con el backend detenido aparece un error de conexión seguro (ni «sin resultados», ni URL, ni traza) | No ejecutado | |
-| E12 | Al reiniciar el backend, el reintento recupera el flujo | No ejecutado | |
-| E13 | Con el permiso revocado y denegado aparece «Buscar por municipio», que abre la búsqueda manual sin pedir GPS | No ejecutado | |
-| E14 | Con la Ubicación precisa desactivada, anotar el comportamiento. Si no hay aviso, es un hallazgo: no se corrige sin aprobación | No ejecutado | |
-| E15 | Con la fuente del sistema grande, anotar problemas de legibilidad | No ejecutado | |
-| Log | ¿El log de acceso de uvicorn registra `lat`/`lon` en `/stations/nearby`? Pegar una línea con los valores e IP tapados (`***`) | No ejecutado | |
+| E1 | La app arranca en Expo Go | PASS | En `ec1fe03` la app abre desde «Development servers» y Metro hace `iOS Bundled … (1350 modules)` sin errores. Antes, el 2026-11-28: SDK 57 (`1a98cc7`) FAIL, «Project is incompatible with this version of Expo Go… for SDK 58.0.0»; SDK 58 (`05a7459`) PASS. Hace falta la misma cuenta en Expo Go y en Expo CLI |
+| E2 | Crear el vehículo con un combustible del catálogo, editarlo, cerrar Expo Go del todo, reabrir: el vehículo sigue ahí | PASS | El vehículo editado persiste después de cerrar Expo Go del todo |
+| E3 | Inicio muestra el vehículo; autonomía y litros son opcionales y aceptan valores válidos | PASS | Acepta los campos vacíos y valores válidos |
+| E4 | Aparece la explicación antes del permiso; se concede «Al usarse la app» | PASS | Explicación antes del diálogo de iOS; concedido «Al usarse la app» |
+| E5 | Búsqueda cercana con GPS real: aparece el loading y luego estaciones reales | PASS con hallazgo | Aparecen el loading y estaciones reales. **Hallazgo H1:** con el backend en marcha, la búsqueda cercana da a veces «El servicio tarda demasiado en responder» y hacen falta un par de reintentos. Causa probable: la primera consulta a MITECO, con la caché vacía, supera el timeout del cliente. No corregido |
+| E6 | Cada resultado muestra precio, distancia «en línea recta», estado de alcance según la autonomía y costes cuando proceden | PASS | |
+| E7 | Se puede ordenar por distancia, por precio y por coste efectivo | PASS | Cada cambio de orden hace una petición nueva al backend con la misma posición, sin volver a pedir el GPS |
+| E8 | Al ir a Detalle y volver se conservan la lista y el orden, sin volver a pedir GPS | PASS | |
+| E9 | Búsqueda manual por provincia, municipio y combustible sin GPS; al cambiar de provincia se invalida el municipio | PASS | |
+| E10 | Los resultados manuales no muestran distancia, alcance ni costes; Detalle y volver funcionan | PASS | |
+| E11 | Con el backend detenido aparece un error de conexión seguro (ni «sin resultados», ni URL, ni traza) | PASS con hallazgo | Búsqueda cercana: «El servicio tarda demasiado en responder. Inténtalo de nuevo.». Búsqueda manual: no se puede cargar el catálogo. Ninguno muestra URL, traza ni «sin resultados». **Hallazgo H2:** con el servidor caído, la búsqueda cercana muestra el mensaje de timeout y no el de conexión, lo que puede confundir. No corregido |
+| E12 | Al reiniciar el backend, el reintento recupera el flujo | PASS con observación | Búsqueda manual: se recupera sin reintentos extra. Búsqueda cercana: hacen falta 2 reintentos (ver H1). En el log solo aparece una petición `/stations/nearby` completada; los intentos anteriores agotaron el timeout del cliente |
+| E13 | Con el permiso revocado y denegado aparece «Buscar por municipio», que abre la búsqueda manual sin pedir GPS | PASS | |
+| E14 | Con la Ubicación precisa desactivada, anotar el comportamiento. Si no hay aviso, es un hallazgo: no se corrige sin aprobación | Registrado: hallazgo | **Hallazgo H3:** la app no avisa de que la ubicación es aproximada. Las distancias salen «medianamente razonables», según el propietario. No corregido |
+| E15 | Con la fuente del sistema grande, anotar problemas de legibilidad | PASS | No se ven problemas de legibilidad en Inicio, resultados ni detalle |
+| Log | ¿El log de acceso de uvicorn registra `lat`/`lon` en `/stations/nearby`? Pegar una línea con los valores e IP tapados (`***`) | Registrado: hallazgo | **Hallazgo H4 (privacidad):** sí. El log de acceso registra `lat` y `lon` con la precisión completa del dispositivo, junto con la IP del cliente en la LAN. Línea tapada: `INFO:     ***:***** - "GET /stations/nearby?lat=***&lon=***&fuel=1&radius_km=25&consumption_l_100km=6&autonomy_km=400&liters=30&sort_by=distance HTTP/1.1" 200 OK`. No corregido |
 
 E1–E13 en PASS son condición de cierre (criterio D1 del brief 05). E14, E15 y el log se registran aunque no sean PASS (criterio D2).
+
+**Resultado del 2026-11-28 sobre `ec1fe03`:** E1–E13 en PASS (E5, E11 y E12 con hallazgos u observaciones). E14 y el log, registrados como hallazgos. E15 en PASS. Los hallazgos H1–H4 quedan pendientes de clasificación y aprobación en `docs/phases/05-report.md`.
 
 ## Anexo: Android (opcional)
 
