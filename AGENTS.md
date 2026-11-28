@@ -29,7 +29,7 @@ powershell -ExecutionPolicy Bypass -File scripts/check.ps1 -Only mobile
 Pasos, idénticos a `.github/workflows/ci.yml` y al README:
 
 - `backend/`: `uv sync --locked`, `uv run --locked ruff format --check .`, `uv run --locked ruff check .`, `uv run --locked mypy`, `uv run --locked python -m pytest -q`.
-- `mobile/`: `npm ci`, `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run test`, `npx expo install --check`, `npm run bundle`.
+- `mobile/`: `npm ci`, `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run test`, `npx expo install --check`, `npm run bundle` (Android), `npx expo export --platform ios`.
 
 En PowerShell usa `npm.cmd` y `npx.cmd`. El job `security` solo corre en CI. La CI de GitHub sobre el SHA final de cada PR es la evidencia que cuenta.
 
