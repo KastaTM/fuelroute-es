@@ -18,7 +18,7 @@ Ninguno.
 
 | ID | Hallazgo | Evidencia | Verificado |
 |---|---|---|---|
-| R1 | **La búsqueda manual solo es accesible con un vehículo guardado y cargado.** Sin vehículo, o si falla la lectura (`kind: 'invalid'` o error), Inicio solo ofrece «Configurar vehículo» o «Reintentar». Con el almacenamiento roto, el usuario se queda sin ninguna búsqueda | `mobile/src/app/index.tsx:76` es el único `router.push('/manual')` desde Inicio, y está dentro de la rama `state.vehicle !== null`. La búsqueda manual no usa el vehículo (`searchStationsByMunicipality` solo envía municipio y combustible). Choca con ADR-001 y con `PROJECT_CONTEXT.md` §5.4 (búsqueda manual sin GPS). No hay test que lo cubra: `manualScreen.test.tsx` monta la pantalla directamente | Sí (ejecutor) |
+| R1 | **La búsqueda manual solo es accesible con un vehículo guardado y cargado.** Sin vehículo, o si falla la lectura (`kind: 'invalid'` o error), Inicio solo ofrece «Configurar vehículo» o «Reintentar». Con el almacenamiento roto, el usuario se queda sin ninguna búsqueda | `mobile/src/app/index.tsx:76` es el único `router.push('/manual')` desde Inicio, y está dentro de la rama `state.vehicle !== null`. La búsqueda manual no usa el vehículo (`searchStationsByMunicipality` solo envía municipio y combustible). Choca con ADR-001 y con `PROJECT_CONTEXT.md` §5.4 (búsqueda manual sin GPS). No hay test que lo cubra: `manualScreen.test.tsx` monta la pantalla directamente | Sí (ejecutor). **Corregido el 2026-11-29 en el [PR #13](https://github.com/KastaTM/fuelroute-es/pull/13):** Inicio muestra «Buscar por municipio» también sin vehículo y con error de lectura (`read` o `invalid`). Lo cubre `mobile/tests/homeManualAccess.test.tsx` |
 
 ## Limitaciones aceptables
 
@@ -43,4 +43,4 @@ Ninguno.
 
 ## Veredicto
 
-Aceptable para el cierre de la fase 4 salvo **R1**, que hay que corregir o aceptar explícitamente. Decide el propietario.
+Aceptable para el cierre de la fase 4. **R1** se corrigió el 2026-11-29 por decisión del propietario (PR #13). R2, R3, R5 y R6 quedan como limitaciones aceptables.

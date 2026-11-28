@@ -8,7 +8,7 @@ FuelRoute ES: app móvil personal para localizar y comparar gasolineras en Espa�
 
 ## FASE ACTIVA
 
-Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.md). Incrementos A0, A, B, C, D y E completados; R1 de la revisión, pendiente de decisión. Informe: [docs/phases/05-report.md](phases/05-report.md).
+Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.md). Incrementos A0, A, B, C, D y E completados; R1 de la revisión, corregido en el PR #13. Informe: [docs/phases/05-report.md](phases/05-report.md).
 
 ## INCREMENTOS DEL BRIEF 05
 
@@ -19,7 +19,7 @@ Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.
 | C: Expo SDK 57 → 58 (adelantado a B con aprobación del propietario) | [#6](https://github.com/KastaTM/fuelroute-es/pull/6) → `phase4/mobile-mvp` (`97b5e75`) | Verificado: fusionado con CI en success. Lo revisó el ejecutor a petición del propietario; no hubo revisión de Codex |
 | B: integración de la fase 4 y adaptación a iOS | [#7](https://github.com/KastaTM/fuelroute-es/pull/7) → `main` (`ec1fe03`) | Verificado: fusionado por el propietario con CI en success ([run 46163034924](https://github.com/KastaTM/fuelroute-es/actions/runs/46163034924)); CI de `main` en success ([run 46163711255](https://github.com/KastaTM/fuelroute-es/actions/runs/46163711255)) |
 | D: smoke en el iPhone | [#8](https://github.com/KastaTM/fuelroute-es/pull/8) | Verificado: E1–E13 en PASS sobre `ec1fe03`; E14 y el log registrados como hallazgos; E15 en PASS |
-| E: revisión e informe | [#9](https://github.com/KastaTM/fuelroute-es/pull/9), [05-review.md](phases/05-review.md) | Verificado: informe hecho; revisión del PR #7 hecha por el subagente `revisor` (sin Codex desde el 29/11/2026), sin bloqueantes, con R1 pendiente de decisión |
+| E: revisión e informe | [#9](https://github.com/KastaTM/fuelroute-es/pull/9), [05-review.md](phases/05-review.md) | Verificado: informe hecho; revisión del PR #7 hecha por el subagente `revisor` (sin Codex desde el 29/11/2026), sin bloqueantes; R1 corregido en el [PR #13](https://github.com/KastaTM/fuelroute-es/pull/13) |
 
 ## VALIDACIÓN MANUAL
 
@@ -47,4 +47,4 @@ Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.
 
 ## PRÓXIMA ACCIÓN
 
-Decisión del propietario sobre R1 (búsqueda manual inaccesible sin vehículo) y del orquestador sobre las desviaciones del MVP. Después, cierre formal de la fase 4.
+Decisión del orquestador sobre las desviaciones del MVP (`05-report.md` §5) y cierre formal de la fase 4.
