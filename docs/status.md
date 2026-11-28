@@ -8,7 +8,7 @@ FuelRoute ES: app móvil personal para localizar y comparar gasolineras en Espa�
 
 ## FASE ACTIVA
 
-Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.md). Incrementos A0, A, B, C y D completados; E (revisión de Codex) pendiente. Informe: [docs/phases/05-report.md](phases/05-report.md).
+Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.md). Incrementos A0, A, B, C, D y E completados; R1 de la revisión, pendiente de decisión. Informe: [docs/phases/05-report.md](phases/05-report.md).
 
 ## INCREMENTOS DEL BRIEF 05
 
@@ -19,7 +19,7 @@ Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.
 | C: Expo SDK 57 → 58 (adelantado a B con aprobación del propietario) | [#6](https://github.com/KastaTM/fuelroute-es/pull/6) → `phase4/mobile-mvp` (`97b5e75`) | Verificado: fusionado con CI en success. Lo revisó el ejecutor a petición del propietario; no hubo revisión de Codex |
 | B: integración de la fase 4 y adaptación a iOS | [#7](https://github.com/KastaTM/fuelroute-es/pull/7) → `main` (`ec1fe03`) | Verificado: fusionado por el propietario con CI en success ([run 46163034924](https://github.com/KastaTM/fuelroute-es/actions/runs/46163034924)); CI de `main` en success ([run 46163711255](https://github.com/KastaTM/fuelroute-es/actions/runs/46163711255)) |
 | D: smoke en el iPhone | [#8](https://github.com/KastaTM/fuelroute-es/pull/8) | Verificado: E1–E13 en PASS sobre `ec1fe03`; E14 y el log registrados como hallazgos; E15 en PASS |
-| E: revisión de Codex e informe | [#9](https://github.com/KastaTM/fuelroute-es/pull/9) | Informe hecho; revisión de Codex del PR #7 pendiente |
+| E: revisión e informe | [#9](https://github.com/KastaTM/fuelroute-es/pull/9), [05-review.md](phases/05-review.md) | Verificado: informe hecho; revisión del PR #7 hecha por el subagente `revisor` (sin Codex desde el 29/11/2026), sin bloqueantes, con R1 pendiente de decisión |
 
 ## VALIDACIÓN MANUAL
 
@@ -35,6 +35,7 @@ Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.
 - 2026-11-28: flujo de agentes v2 ([docs/governance.md](governance.md)).
 - 2026-11-28: excepción A0 (parches de SDK 57) y adelanto de C (SDK 58) antes de B, aprobados por el propietario.
 - 2026-11-28: el propietario delega en el ejecutor la revisión y el merge de los PR (CI/CD).
+- 2026-11-29: no se usa Codex; la revisión independiente la hace el subagente `revisor` del ejecutor.
 
 ## BLOQUEOS Y RIESGOS
 
@@ -46,4 +47,4 @@ Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.
 
 ## PRÓXIMA ACCIÓN
 
-Revisión de Codex del PR #7 y decisión del orquestador sobre las desviaciones del MVP. Después, cierre formal de la fase 4.
+Decisión del propietario sobre R1 (búsqueda manual inaccesible sin vehículo) y del orquestador sobre las desviaciones del MVP. Después, cierre formal de la fase 4.

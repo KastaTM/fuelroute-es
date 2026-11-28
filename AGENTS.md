@@ -1,6 +1,6 @@
 # AGENTS.md — FuelRoute ES
 
-Instrucciones únicas para los agentes que trabajan en este repositorio (Claude Code como ejecutor, Codex como revisor). `mobile/AGENTS.md` lo generó Expo: no lo modifiques.
+Instrucciones únicas para los agentes que trabajan en este repositorio (Claude Code como ejecutor; la revisión independiente la hace el subagente `revisor` de Claude Code y la decide el propietario. Desde el 29/11/2026 no se usa Codex). `mobile/AGENTS.md` lo generó Expo: no lo modifiques.
 
 ## Qué leer antes de actuar
 
