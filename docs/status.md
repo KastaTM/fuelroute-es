@@ -20,7 +20,7 @@ Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.
 | B: integración de la fase 4 y adaptación a iOS | [#7](https://github.com/KastaTM/fuelroute-es/pull/7) → `main` (`ec1fe03`) | Verificado: fusionado por el propietario con CI en success ([run 46163034924](https://github.com/KastaTM/fuelroute-es/actions/runs/46163034924)); CI de `main` en success ([run 46163711255](https://github.com/KastaTM/fuelroute-es/actions/runs/46163711255)) |
 | D: smoke en el iPhone | [#8](https://github.com/KastaTM/fuelroute-es/pull/8) | Verificado: E1–E13 en PASS sobre `ec1fe03`; E14 y el log registrados como hallazgos; E15 en PASS |
 | E: revisión e informe | [#9](https://github.com/KastaTM/fuelroute-es/pull/9), [05-review.md](phases/05-review.md) | Verificado: informe hecho; revisión del PR #7 hecha por el subagente `revisor` (sin Codex desde el 29/11/2026), sin bloqueantes; R1 corregido en el [PR #13](https://github.com/KastaTM/fuelroute-es/pull/13) |
-| Cierre: evidencias pendientes (A2, re-smoke sobre `feae623`, decisiones del orquestador) | `phase4/close-evidence` | Pendiente: PR en borrador |
+| Cierre: evidencias pendientes (A2, re-smoke sobre `feae623`, decisiones del orquestador) | [#14](https://github.com/KastaTM/fuelroute-es/pull/14) (`phase4/close-evidence`) | Re-smoke y decisiones registrados; A2 pendiente |
 
 ## VALIDACIÓN MANUAL
 
@@ -29,6 +29,7 @@ Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.
 | Expo Go de la App Store abre SDK 57 | Fallido: «The installed version of Expo Go is for SDK 58.0.0» |
 | Smoke en iPhone 17 (iOS 27.2.1) sobre `ec1fe03` | Verificado: E1–E13 en PASS, E15 en PASS, E14 y el log registrados ([docs/phase4-smoke.md](phase4-smoke.md)) |
 | Versión de la app Expo Go | Verificado: 58.0.5 (admite SDK 58.0.0) |
+| Re-smoke parcial sobre `feae623` (2026-11-29) | Verificado: warm-up ~2,6 s (S1); S3 (E5–E7), S4 (~3 s tras 17 min sin actividad, 0 reintentos), S5 (E11–E12) y S6 (E13) en PASS; S2 no reproducible; S7 no ejecutado (test `homeManualAccess`) |
 
 ## DECISIONES RECIENTES
 
@@ -41,7 +42,7 @@ Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.
 
 ## BLOQUEOS Y RIESGOS
 
-- Hallazgos del smoke: H1 y H4 corregidos en el [PR #11](https://github.com/KastaTM/fuelroute-es/pull/11). **Prioridad 5.0 de la fase 5:** el refresco de la caché es síncrono al caducar, así que tras 10 min de inactividad la primera búsqueda cercana tarda entre 25 y 33 s, al borde del timeout de 30 s. H2 y H3 pasan a la fase 5.
+- Hallazgos del smoke: H1 y H4 corregidos en el [PR #11](https://github.com/KastaTM/fuelroute-es/pull/11). **Prioridad 5.0 de la fase 5:** el refresco de la caché es síncrono al caducar, así que tras 10 min de inactividad la primera búsqueda cercana depende de la latencia de MITECO: entre 24 y 33 s el 28/11, ~3 s el 29/11 (re-smoke S4). H2 y H3 pasan a la fase 5.
 
 - No hay ningún gasto autorizado: ni Apple Developer Program, ni EAS de pago, ni alojamiento.
 - Quedan avisos moderados de npm (`glob` y `minimatch`, a través de `@expo/*`) sin corrección compatible.
@@ -49,4 +50,4 @@ Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.
 
 ## PRÓXIMA ACCIÓN
 
-Registrar A2 y el re-smoke parcial sobre `feae623` (PR `phase4/close-evidence`). Después, cierre formal de la fase 4 por el orquestador.
+Registrar A2 (pendiente de la línea de arranque de una sesión nueva) en el [PR #14](https://github.com/KastaTM/fuelroute-es/pull/14). Después, cierre formal de la fase 4 por el orquestador.
