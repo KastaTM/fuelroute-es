@@ -2,8 +2,9 @@
 
 import logging
 import threading
-from collections.abc import AsyncIterator, Callable
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager, contextmanager
 
 import httpx
 from fastapi import FastAPI
@@ -46,6 +47,14 @@ def _warm_cache(provider: FuelPriceProvider) -> None:
         logger.info("cache warm-up completed")
 
 
+@contextmanager
+def refresher_shutdown(executor: ThreadPoolExecutor) -> Iterator[None]:
+    try:
+        yield
+    finally:
+        executor.shutdown(wait=False, cancel_futures=True)
+
+
 def create_app(
     *,
     client_factory: Callable[[], httpx.Client] = httpx.Client,
@@ -53,8 +62,15 @@ def create_app(
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
-        with client_factory() as client:
-            provider = CachingFuelPriceProvider(MitecoFuelPriceProvider(client))
+        # One worker for background cache refreshes (ADR-003); it is shut down
+        # with the app, and a running refresh is bounded by the MITECO timeout.
+        refresher = ThreadPoolExecutor(
+            max_workers=1, thread_name_prefix="cache-refresh"
+        )
+        with refresher_shutdown(refresher), client_factory() as client:
+            provider = CachingFuelPriceProvider(
+                MitecoFuelPriceProvider(client), refresh_executor=refresher.submit
+            )
             application.state.fuel_price_provider = provider
             if warm_cache:
                 # The full MITECO station download takes ~25 s; do it in the

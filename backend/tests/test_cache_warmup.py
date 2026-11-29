@@ -91,3 +91,40 @@ def test_warmup_is_off_unless_requested() -> None:
     with TestClient(application) as client:
         assert client.get("/health").json() == {"status": "ok"}
     assert not hasattr(application.state, "cache_warmup")
+
+
+def test_warmup_and_a_concurrent_search_download_stations_once() -> None:
+    catalogs = _fixture("miteco_catalogs.json")
+    general = _general_stations()
+    paths: list[str] = []
+    entered, release = threading.Event(), threading.Event()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        paths.append(request.url.path)
+        if request.url.path.endswith(PRODUCTS_PATH):
+            return httpx.Response(200, json=catalogs["products"])
+        entered.set()
+        assert release.wait(timeout=5)
+        return httpx.Response(200, json=general)
+
+    http_client = httpx.Client(transport=httpx.MockTransport(handler))
+    application = create_app(client_factory=lambda: http_client, warm_cache=True)
+    states: list[str] = []
+    with TestClient(application):
+        # The warm-up holds the station load in flight.
+        assert entered.wait(timeout=5)
+        provider = application.state.fuel_price_provider
+
+        def search() -> None:
+            result = provider.get_stations()
+            states.append(result.freshness.state.value)
+
+        searcher = threading.Thread(target=search)
+        searcher.start()
+        searcher.join(timeout=0.1)  # let the search reach the shared load
+        release.set()
+        searcher.join(timeout=5)
+        assert not searcher.is_alive()
+        _join_warmup(application)
+    assert sum(path.endswith(STATIONS_PATH) for path in paths) == 1
+    assert states in (["miss"], ["hit"])

@@ -1,5 +1,8 @@
-"""Deterministic cache contract tests; no network or wall-clock waiting."""
+"""Deterministic cache contract tests (ADR-003); no network or wall-clock waiting."""
 
+import logging
+import threading
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -35,15 +38,36 @@ class Clock:
         self.value += timedelta(seconds=seconds)
 
 
+class ManualExecutor:
+    """Queue background refreshes so each test decides when they run."""
+
+    def __init__(self) -> None:
+        self.tasks: list[Callable[[], None]] = []
+        self._lock = threading.Lock()
+
+    def __call__(self, task: Callable[[], None]) -> None:
+        with self._lock:
+            self.tasks.append(task)
+
+    def run_all(self) -> int:
+        with self._lock:
+            tasks, self.tasks = self.tasks, []
+        for task in tasks:
+            task()
+        return len(tasks)
+
+
 class FakeProvider:
     def __init__(self) -> None:
         self.calls: list[tuple[str, ...]] = []
         self.failure: Exception | None = None
         self.product = FuelProduct("1", "Gasolina")
         self.batch = StationBatch((), SourceMetadata(None, "unknown", None))
+        self._calls_lock = threading.Lock()
 
     def _call(self, *key: str) -> None:
-        self.calls.append(key)
+        with self._calls_lock:
+            self.calls.append(key)
         if self.failure is not None:
             raise self.failure
 
@@ -72,13 +96,35 @@ class FakeProvider:
         return ProviderResult(self.batch)
 
 
-def test_miss_hit_boundary_refresh_and_timestamp() -> None:
-    clock, upstream = Clock(), FakeProvider()
-    cached = CachingFuelPriceProvider(upstream, now=clock.now)
+class BlockingProvider(FakeProvider):
+    """get_stations blocks until released, to hold a load in flight."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.entered = threading.Event()
+        self.release = threading.Event()
+
+    def get_stations(self) -> ProviderResult[StationBatch]:
+        self._call("stations")
+        self.entered.set()
+        assert self.release.wait(timeout=5)
+        return ProviderResult(self.batch)
+
+
+def _cache(
+    upstream: FakeProvider, clock: Clock, executor: ManualExecutor | None = None
+) -> CachingFuelPriceProvider:
+    return CachingFuelPriceProvider(
+        upstream, now=clock.now, refresh_executor=executor or ManualExecutor()
+    )
+
+
+def test_fresh_entry_is_a_hit_up_to_the_ttl_boundary() -> None:
+    clock, upstream, executor = Clock(), FakeProvider(), ManualExecutor()
+    cached = _cache(upstream, clock, executor)
     first = cached.get_products()
     assert first.freshness is not None
     assert first.freshness.state is CacheState.MISS
-    fetched_at = first.freshness.fetched_at
     upstream.product = FuelProduct("2", "Diesel")
     clock.advance(600)
     hit = cached.get_products()
@@ -86,22 +132,248 @@ def test_miss_hit_boundary_refresh_and_timestamp() -> None:
     assert hit.freshness is not None
     assert hit.freshness.state is CacheState.HIT
     assert hit.freshness.age == timedelta(minutes=10)
-    assert hit.freshness.fetched_at == fetched_at
+    assert hit.freshness.fetched_at == first.freshness.fetched_at
     assert upstream.calls == [("products",)]
+    assert executor.tasks == []
+
+
+def test_expired_entry_is_served_stale_at_once_and_refreshed_in_background() -> None:
+    clock, upstream, executor = Clock(), FakeProvider(), ManualExecutor()
+    cached = _cache(upstream, clock, executor)
+    first = cached.get_products()
+    assert first.freshness is not None
+    upstream.product = FuelProduct("2", "Diesel")
+    clock.advance(601)
+    stale = cached.get_products()
+    assert stale.value == first.value
+    assert stale.freshness is not None
+    assert stale.freshness.state is CacheState.STALE
+    assert stale.freshness.is_stale
+    assert stale.freshness.age == timedelta(seconds=601)
+    assert stale.freshness.fetched_at == first.freshness.fetched_at
+    assert upstream.calls == [("products",)]
+    # A second request while the refresh is pending starts no other refresh.
+    again = cached.get_products()
+    assert again.freshness is not None
+    assert again.freshness.state is CacheState.STALE
+    assert executor.run_all() == 1
+    assert upstream.calls == [("products",), ("products",)]
+    refreshed = cached.get_products()
+    assert refreshed.value == (upstream.product,)
+    assert refreshed.freshness is not None
+    assert refreshed.freshness.state is CacheState.HIT
+    assert refreshed.freshness.age == timedelta(0)
+    assert refreshed.freshness.fetched_at > first.freshness.fetched_at
+    assert executor.tasks == []
+
+
+def test_concurrent_requests_on_expired_entry_start_exactly_one_refresh() -> None:
+    clock, upstream, executor = Clock(), FakeProvider(), ManualExecutor()
+    cached = _cache(upstream, clock, executor)
+    cached.get_stations()
+    clock.advance(601)
+    workers = 16
+    barrier = threading.Barrier(workers)
+    states: list[CacheState] = []
+    states_lock = threading.Lock()
+
+    def request() -> None:
+        barrier.wait(timeout=5)
+        result = cached.get_stations()
+        assert result.freshness is not None
+        with states_lock:
+            states.append(result.freshness.state)
+
+    threads = [threading.Thread(target=request) for _ in range(workers)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=5)
+        assert not thread.is_alive()
+    assert states == [CacheState.STALE] * workers
+    assert len(executor.tasks) == 1
+    assert executor.run_all() == 1
+    assert upstream.calls == [("stations",), ("stations",)]
+
+
+def test_concurrent_misses_share_one_upstream_load() -> None:
+    clock, upstream = Clock(), BlockingProvider()
+    cached = _cache(upstream, clock)
+    states: list[CacheState] = []
+    states_lock = threading.Lock()
+
+    def request() -> None:
+        result = cached.get_stations()
+        assert result.freshness is not None
+        with states_lock:
+            states.append(result.freshness.state)
+
+    owner = threading.Thread(target=request)
+    owner.start()
+    assert upstream.entered.wait(timeout=5)
+    waiters = [threading.Thread(target=request) for _ in range(5)]
+    for thread in waiters:
+        thread.start()
+    upstream.release.set()
+    for thread in [owner, *waiters]:
+        thread.join(timeout=5)
+        assert not thread.is_alive()
+    assert upstream.calls == [("stations",)]
+    assert states == [CacheState.MISS] * 6
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        ProviderTimeoutError("products", "timeout"),
+        ProviderUnavailableError("products", "offline"),
+        ProviderHTTPError("products", 503),
+        ProviderHTTPError("products", 408),
+        ProviderHTTPError("products", 429),
+    ],
+)
+def test_failed_background_refresh_keeps_the_entry(
+    error: Exception, caplog: pytest.LogCaptureFixture
+) -> None:
+    clock, upstream, executor = Clock(), FakeProvider(), ManualExecutor()
+    cached = _cache(upstream, clock, executor)
+    first = cached.get_products()
+    assert first.freshness is not None
+    clock.advance(601)
+    upstream.failure = error
+    cached.get_products()
+    with caplog.at_level(logging.WARNING, logger="fuelroute.providers.cache"):
+        assert executor.run_all() == 1
+    assert f"background refresh failed: {type(error).__name__}" in caplog.text
     clock.advance(1)
+    again = cached.get_products()
+    assert again.value == first.value
+    assert again.freshness is not None
+    assert again.freshness.is_stale
+    assert again.freshness.age == timedelta(seconds=602)
+    assert again.freshness.fetched_at == first.freshness.fetched_at
+    # The failed refresh released the flight, so a new one is scheduled.
+    assert executor.run_all() == 1
+    assert len(upstream.calls) == 3
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        ProviderHTTPError("products", 400),
+        ProviderHTTPError("products", 404),
+        ProviderInvalidJSONError("products", "invalid JSON"),
+        ProviderSchemaError("products", "shape drift"),
+        ProviderSemanticError("products", "failed query"),
+        RuntimeError("bug"),
+    ],
+)
+def test_non_transient_background_error_is_raised_by_the_next_request(
+    error: Exception,
+) -> None:
+    clock, upstream, executor = Clock(), FakeProvider(), ManualExecutor()
+    cached = _cache(upstream, clock, executor)
+    cached.get_products()
+    clock.advance(601)
+    upstream.failure = error
+    stale = cached.get_products()
+    assert stale.freshness is not None
+    assert stale.freshness.is_stale
+    assert executor.run_all() == 1
+    with pytest.raises(type(error)) as captured:
+        cached.get_products()
+    assert captured.value is error
+    assert executor.tasks == []
+    upstream.failure = None
+    recovered = cached.get_products()
+    assert recovered.freshness is not None
+    assert recovered.freshness.state is CacheState.REFRESHED
+
+
+def test_beyond_max_stale_age_refreshes_synchronously() -> None:
+    clock, upstream, executor = Clock(), FakeProvider(), ManualExecutor()
+    cached = _cache(upstream, clock, executor)
+    first = cached.get_products()
+    assert first.freshness is not None
+    upstream.product = FuelProduct("2", "Diesel")
+    clock.advance(1801)
     refreshed = cached.get_products()
     assert refreshed.value == (upstream.product,)
     assert refreshed.freshness is not None
     assert refreshed.freshness.state is CacheState.REFRESHED
     assert refreshed.freshness.age == timedelta(0)
-    assert refreshed.freshness.fetched_at > fetched_at
+    assert refreshed.freshness.fetched_at > first.freshness.fetched_at
+    assert executor.tasks == []
     assert upstream.calls == [("products",), ("products",)]
+
+
+def test_max_stale_boundary_and_no_usable_entry() -> None:
+    clock, upstream, executor = Clock(), FakeProvider(), ManualExecutor()
+    cached = _cache(upstream, clock, executor)
+    upstream.failure = ProviderTimeoutError("products", "timeout")
+    with pytest.raises(ProviderTimeoutError) as captured:
+        cached.get_products()
+    assert captured.value is upstream.failure
+    upstream.failure = None
+    cached.get_products()
+    upstream.failure = ProviderUnavailableError("products", "offline")
+    clock.advance(1800)
+    boundary = cached.get_products()
+    assert boundary.freshness is not None
+    assert boundary.freshness.state is CacheState.STALE
+    assert executor.run_all() == 1
+    clock.advance(1)
+    # Past max_stale_age the request waits and gets the current public error.
+    with pytest.raises(ProviderUnavailableError) as unavailable:
+        cached.get_products()
+    assert unavailable.value is upstream.failure
+    assert executor.tasks == []
+
+
+def test_refresh_not_started_keeps_serving_stale_and_retries_later(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    clock, upstream = Clock(), FakeProvider()
+    attempts: list[int] = []
+
+    def broken_executor(_task: Callable[[], None]) -> None:
+        attempts.append(1)
+        raise RuntimeError("cannot schedule new futures after shutdown")
+
+    cached = CachingFuelPriceProvider(
+        upstream, now=clock.now, refresh_executor=broken_executor
+    )
+    cached.get_products()
+    clock.advance(601)
+    with caplog.at_level(logging.WARNING, logger="fuelroute.providers.cache"):
+        stale = cached.get_products()
+    assert stale.freshness is not None
+    assert stale.freshness.is_stale
+    assert "background refresh not started: RuntimeError" in caplog.text
+    again = cached.get_products()
+    assert again.freshness is not None
+    assert again.freshness.is_stale
+    assert len(attempts) == 2
+    assert upstream.calls == [("products",)]
+
+
+def test_logs_carry_state_but_no_key_parameters(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    clock, upstream = Clock(), FakeProvider()
+    cached = _cache(upstream, clock)
+    with caplog.at_level(logging.INFO, logger="fuelroute.providers.cache"):
+        cached.get_stations_for_municipality_product("8110", upstream.product)
+        cached.get_stations_for_municipality_product("8110", upstream.product)
+    assert "key=stations_municipality_product state=miss" in caplog.text
+    assert "key=stations_municipality_product state=hit" in caplog.text
+    assert "8110" not in caplog.text
 
 
 def test_empty_result_and_all_operation_keys() -> None:
     clock, upstream = Clock(), FakeProvider()
     upstream.batch = StationBatch((), SourceMetadata(None, "source date", None))
-    cached = CachingFuelPriceProvider(upstream, now=clock.now)
+    cached = _cache(upstream, clock)
     assert cached.get_provinces().value == cached.get_provinces().value
     assert cached.get_municipalities().value != cached.get_municipalities("51").value
     cached.get_municipalities("02")
@@ -130,78 +402,6 @@ def test_empty_result_and_all_operation_keys() -> None:
         ("filtered", "8110", "1", "Renamed"),
         ("stations",),
     ]
-
-
-@pytest.mark.parametrize(
-    "error",
-    [
-        ProviderTimeoutError("products", "timeout"),
-        ProviderUnavailableError("products", "offline"),
-        ProviderHTTPError("products", 503),
-        ProviderHTTPError("products", 408),
-        ProviderHTTPError("products", 429),
-    ],
-)
-def test_transient_error_returns_bounded_stale(error: Exception) -> None:
-    clock, upstream = Clock(), FakeProvider()
-    cached = CachingFuelPriceProvider(upstream, now=clock.now)
-    first = cached.get_products()
-    clock.advance(601)
-    upstream.failure = error
-    stale = cached.get_products()
-    assert stale.value == first.value
-    assert stale.freshness is not None
-    assert first.freshness is not None
-    assert stale.freshness.is_stale
-    assert stale.freshness.age == timedelta(seconds=601)
-    assert stale.freshness.fetched_at == first.freshness.fetched_at
-    clock.advance(1)
-    again = cached.get_products()
-    assert again.freshness is not None
-    assert again.freshness.is_stale
-    assert len(upstream.calls) == 3
-
-
-@pytest.mark.parametrize(
-    "error",
-    [
-        ProviderHTTPError("products", 400),
-        ProviderHTTPError("products", 404),
-        ProviderInvalidJSONError("products", "invalid JSON"),
-        ProviderSchemaError("products", "shape drift"),
-        ProviderSemanticError("products", "failed query"),
-        RuntimeError("bug"),
-    ],
-)
-def test_non_transient_error_is_never_hidden(error: Exception) -> None:
-    clock, upstream = Clock(), FakeProvider()
-    cached = CachingFuelPriceProvider(upstream, now=clock.now)
-    cached.get_products()
-    clock.advance(601)
-    upstream.failure = error
-    with pytest.raises(type(error)) as captured:
-        cached.get_products()
-    assert captured.value is error
-
-
-def test_max_stale_boundary_and_no_usable_entry() -> None:
-    clock, upstream = Clock(), FakeProvider()
-    cached = CachingFuelPriceProvider(upstream, now=clock.now)
-    upstream.failure = ProviderTimeoutError("products", "timeout")
-    with pytest.raises(ProviderTimeoutError) as captured:
-        cached.get_products()
-    assert captured.value is upstream.failure
-    upstream.failure = None
-    cached.get_products()
-    upstream.failure = ProviderUnavailableError("products", "offline")
-    clock.advance(1800)
-    boundary = cached.get_products()
-    assert boundary.freshness is not None
-    assert boundary.freshness.state is CacheState.STALE
-    clock.advance(1)
-    with pytest.raises(ProviderUnavailableError) as unavailable:
-        cached.get_products()
-    assert unavailable.value is upstream.failure
 
 
 def test_configuration_and_clock_validation() -> None:
