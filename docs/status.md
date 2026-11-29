@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Registro de estado mantenido por el ejecutor y leído por el orquestador. Solo contiene hechos con su estado (Verificado / Fallido / No ejecutado / Pendiente / No aplicable). Fecha de corte: 2026-11-28.
+Registro de estado mantenido por el ejecutor y leído por el orquestador. Solo contiene hechos con su estado (Verificado / Fallido / No ejecutado / Pendiente / No aplicable). Fecha de corte: 2026-11-29.
 
 ## PROYECTO
 
@@ -8,19 +8,22 @@ FuelRoute ES: app móvil personal para localizar y comparar gasolineras en Espa�
 
 ## FASE ACTIVA
 
-Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.md). Incrementos A0, A, B, C, D y E completados; R1 de la revisión, corregido en el PR #13. Informe: [docs/phases/05-report.md](phases/05-report.md).
+Fase 5 — «Ir» con Google Maps, robustez de la búsqueda y cierre del flujo MVP en iPhone. Brief: [docs/phases/06-brief.md](phases/06-brief.md), abierta por el orquestador el 29/11/2026.
 
-## INCREMENTOS DEL BRIEF 05
+## INCREMENTOS DEL BRIEF 06
 
-| Incremento | PR | Estado |
-|---|---|---|
-| A0: parches de Expo SDK 57 (excepción aprobada por el propietario) | [#5](https://github.com/KastaTM/fuelroute-es/pull/5) → `main` (`837f0b5`) | Verificado: fusionado con CI en success |
-| A: flujo de agentes v2 | [#4](https://github.com/KastaTM/fuelroute-es/pull/4) → `main` (`a800aaf`) | Verificado: fusionado; CI de `main` en success ([run 46156846435](https://github.com/KastaTM/fuelroute-es/actions/runs/46156846435)). A2 (carga de `AGENTS.md` en una sesión nueva) verificado el 29/11 con el panel Memoria (`/memory`) |
-| C: Expo SDK 57 → 58 (adelantado a B con aprobación del propietario) | [#6](https://github.com/KastaTM/fuelroute-es/pull/6) → `phase4/mobile-mvp` (`97b5e75`) | Verificado: fusionado con CI en success. Lo revisó el ejecutor a petición del propietario; no hubo revisión de Codex |
-| B: integración de la fase 4 y adaptación a iOS | [#7](https://github.com/KastaTM/fuelroute-es/pull/7) → `main` (`ec1fe03`) | Verificado: fusionado por el propietario con CI en success ([run 46163034924](https://github.com/KastaTM/fuelroute-es/actions/runs/46163034924)); CI de `main` en success ([run 46163711255](https://github.com/KastaTM/fuelroute-es/actions/runs/46163711255)) |
-| D: smoke en el iPhone | [#8](https://github.com/KastaTM/fuelroute-es/pull/8) | Verificado: E1–E13 en PASS sobre `ec1fe03`; E14 y el log registrados como hallazgos; E15 en PASS |
-| E: revisión e informe | [#9](https://github.com/KastaTM/fuelroute-es/pull/9), [05-review.md](phases/05-review.md) | Verificado: informe hecho; revisión del PR #7 hecha por el subagente `revisor` (sin Codex desde el 29/11/2026), sin bloqueantes; R1 corregido en el [PR #13](https://github.com/KastaTM/fuelroute-es/pull/13) |
-| Cierre: evidencias pendientes (A2, re-smoke sobre `feae623`, decisiones del orquestador) | [#14](https://github.com/KastaTM/fuelroute-es/pull/14) (`phase4/close-evidence`) | Verificado: re-smoke, decisiones del orquestador y A2 registrados; pendiente el merge |
+| Incremento | Rama | PR | Estado |
+|---|---|---|---|
+| A: revisor del proyecto, Dependabot y CI programada | `chore/phase5-tooling` | En curso | Pendiente: PR en borrador; A3 y A4 se verifican tras el merge |
+| B: caché *stale-while-revalidate* y errores rápidos (H1 residual, H2, R16) | `phase5/cache-latency` | — | Pendiente |
+| C: botón «Ir» (Google Maps) | `phase5/go-button` | — | Pendiente |
+| D: orden «Recomendado» | `phase5/recommended-sort` | — | Pendiente |
+| E: aviso de ubicación aproximada (H3) | `phase5/approximate-location` | — | Pendiente |
+| F: smoke final e informe | `phase5/close` | — | Pendiente |
+
+## FASE 4 (CERRADA)
+
+Brief [05](phases/05-brief.md), informe [05-report.md](phases/05-report.md) y revisión [05-review.md](phases/05-review.md). Cerrada por el orquestador; efectiva con el merge del [PR #14](https://github.com/KastaTM/fuelroute-es/pull/14) (`6b1c515`, CI de `main` en success, [run 46307891901](https://github.com/KastaTM/fuelroute-es/actions/runs/46307891901)). Verificado.
 
 ## VALIDACIÓN MANUAL
 
@@ -38,6 +41,7 @@ Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.
 - 2026-11-28: excepción A0 (parches de SDK 57) y adelanto de C (SDK 58) antes de B, aprobados por el propietario.
 - 2026-11-28: el propietario delega en el ejecutor la revisión y el merge de los PR (CI/CD).
 - 2026-11-29: no se usa Codex; la revisión independiente la hace el subagente `revisor` del ejecutor.
+- 2026-11-29: brief 06 (fase 5): regla de merge (los PR de código, solo tras el `revisor` y, si tocan la app o el backend, una comprobación en el iPhone), «Recomendado» como orden por defecto y «Ir» con la URL universal de Google Maps.
 - 2026-11-29: decisiones del orquestador sobre las desviaciones del MVP y los hallazgos ([05-report.md](phases/05-report.md) §5 y §9): «Recomendado», H2 y H3 → fase 5; reserva configurable, radio guardado, `near_limit` y multivehículo → limitación aceptada, fase 6; ahorro → excluido; R2, R3, R5 y R6 → limitaciones aceptadas; margen residual de H1 → prioridad 5.0 de la fase 5.
 
 ## BLOQUEOS Y RIESGOS
@@ -50,4 +54,4 @@ Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.
 
 ## PRÓXIMA ACCIÓN
 
-Merge del [PR #14](https://github.com/KastaTM/fuelroute-es/pull/14) y cierre formal de la fase 4 por el orquestador.
+Revisión y merge del PR del incremento A (`chore/phase5-tooling`); después, verificar A3 (Dependabot) y A4 (`workflow_dispatch` sobre `main`) y empezar B con Claude Opus 5.5.
