@@ -74,7 +74,7 @@ def test_warmup_failure_is_logged_and_does_not_break_the_app(
 
     http_client = httpx.Client(transport=httpx.MockTransport(handler))
     application = create_app(client_factory=lambda: http_client, warm_cache=True)
-    with caplog.at_level(logging.WARNING, logger="app"):
+    with caplog.at_level(logging.WARNING, logger="fuelroute.app"):
         with TestClient(application) as client:
             _join_warmup(application)
             health = client.get("/health")

@@ -13,7 +13,26 @@ from fuelroute.providers.base import FuelPriceProvider, FuelPriceProviderError
 from fuelroute.providers.cache import CachingFuelPriceProvider
 from fuelroute.providers.miteco.provider import MitecoFuelPriceProvider
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("fuelroute.app")
+LOG_FORMAT = "%(levelname)s:     [%(name)s] %(message)s"
+
+
+class _FuelRouteLogHandler(logging.StreamHandler):  # type: ignore[type-arg]
+    """Marker class so configure_logging() stays idempotent."""
+
+
+def configure_logging() -> None:
+    """Show FuelRoute INFO lines with the documented uvicorn command.
+
+    uvicorn configures only its own loggers, so ``fuelroute.*`` INFO records
+    were dropped. Idempotent: a second call adds no handler.
+    """
+    package_logger = logging.getLogger("fuelroute")
+    package_logger.setLevel(logging.INFO)
+    if not any(isinstance(h, _FuelRouteLogHandler) for h in package_logger.handlers):
+        handler = _FuelRouteLogHandler()
+        handler.setFormatter(logging.Formatter(LOG_FORMAT))
+        package_logger.addHandler(handler)
 
 
 def _warm_cache(provider: FuelPriceProvider) -> None:
@@ -62,4 +81,5 @@ def create_app(
     return application
 
 
+configure_logging()
 app = create_app(warm_cache=True)
