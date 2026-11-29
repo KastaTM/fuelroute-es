@@ -3,6 +3,7 @@
 import logging
 import threading
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -219,7 +220,11 @@ def test_concurrent_misses_share_one_upstream_load() -> None:
         thread.join(timeout=5)
         assert not thread.is_alive()
     assert upstream.calls == [("stations",)]
-    assert states == [CacheState.MISS] * 6
+    # The owner and every waiter that joined the load see MISS; a waiter that
+    # only started after the release sees the stored entry as a HIT.
+    assert len(states) == 6
+    assert CacheState.MISS in states
+    assert set(states) <= {CacheState.MISS, CacheState.HIT}
 
 
 @pytest.mark.parametrize(
@@ -355,6 +360,64 @@ def test_refresh_not_started_keeps_serving_stale_and_retries_later(
     assert again.freshness.is_stale
     assert len(attempts) == 2
     assert upstream.calls == [("products",)]
+
+
+def test_a_failing_clock_after_a_load_still_releases_waiters() -> None:
+    clock, upstream = Clock(), FakeProvider()
+    calls = 0
+
+    def flaky_now() -> datetime:
+        nonlocal calls
+        calls += 1
+        if calls == 2:  # the timestamp taken right after the upstream load
+            return datetime(2026, 9, 26)  # naive: rejected by the cache
+        return clock.now()
+
+    cached = CachingFuelPriceProvider(
+        upstream, now=flaky_now, refresh_executor=ManualExecutor()
+    )
+    with pytest.raises(ValueError, match="timezone-aware"):
+        cached.get_products()
+    finished = threading.Event()
+
+    def retry() -> None:
+        cached.get_products()
+        finished.set()
+
+    threading.Thread(target=retry, daemon=True).start()
+    assert finished.wait(timeout=5), "a later request stayed blocked"
+    assert upstream.calls == [("products",), ("products",)]
+
+
+def test_refresh_cancelled_by_executor_shutdown_releases_its_flight() -> None:
+    clock, upstream = Clock(), FakeProvider()
+    pool = ThreadPoolExecutor(max_workers=1)
+    gate = threading.Event()
+    cached = CachingFuelPriceProvider(
+        upstream, now=clock.now, refresh_executor=pool.submit
+    )
+    cached.get_products()
+    pool.submit(gate.wait, 5)  # occupy the only worker
+    clock.advance(601)
+    stale = cached.get_products()  # its refresh stays queued
+    assert stale.freshness is not None
+    assert stale.freshness.is_stale
+    pool.shutdown(wait=False, cancel_futures=True)
+    gate.set()
+    clock.advance(1200)  # past max_stale_age: the next request must load itself
+    finished = threading.Event()
+    states: list[CacheState] = []
+
+    def request() -> None:
+        result = cached.get_products()
+        assert result.freshness is not None
+        states.append(result.freshness.state)
+        finished.set()
+
+    threading.Thread(target=request, daemon=True).start()
+    assert finished.wait(timeout=5), "request waited for a cancelled refresh"
+    assert states == [CacheState.REFRESHED]
+    assert upstream.calls == [("products",), ("products",)]
 
 
 def test_logs_carry_state_but_no_key_parameters(

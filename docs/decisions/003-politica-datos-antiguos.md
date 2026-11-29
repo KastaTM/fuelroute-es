@@ -37,7 +37,7 @@ Los refrescos en segundo plano se ejecutan en un único hilo de trabajo que crea
 - Tras más de 10 min sin actividad, la primera búsqueda cercana responde al momento con datos de hasta 30 min, marcados como antiguos. La siguiente, una vez terminado el refresco, ya recibe datos frescos.
 - Tras más de 30 min sin actividad, la primera búsqueda sigue esperando la descarga, de unos 3 s el 29/11 y de hasta 33 s el 28/11. El timeout de 30 s del cliente para la búsqueda cercana se mantiene.
 - Un error no transitorio en segundo plano solo queda oculto para las peticiones que llegan mientras ese refresco está en curso, que reciben `stale`.
-- Riesgos: condiciones de carrera y refrescos duplicados, cubiertos con tests de concurrencia. Al parar la app puede quedar un refresco en curso, acotado por el timeout de 15 s de cada petición a MITECO.
+- Riesgos: condiciones de carrera y refrescos duplicados, cubiertos con tests de concurrencia. Al parar la app, un refresco en curso no se interrumpe: cada fase de cada petición a MITECO (conexión y cada lectura) está acotada a 15 s, pero la carga completa no tiene límite total (`get_stations` hace dos peticiones). Los refrescos que siguen en cola se cancelan y liberan a quien los esperaba.
 - Validación: tests de `backend/tests/test_cache_provider.py` y paso G7 del smoke de la fase 5 (tras 11 min o más sin actividad, la búsqueda cercana responde en ≤ 3 s y el log muestra `stale` y el refresco).
 
 ## Alternativas consideradas

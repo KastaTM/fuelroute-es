@@ -62,8 +62,9 @@ def create_app(
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
-        # One worker for background cache refreshes (ADR-003); it is shut down
-        # with the app, and a running refresh is bounded by the MITECO timeout.
+        # One worker for background cache refreshes (ADR-003), shut down with
+        # the app. A running refresh is not interrupted: each MITECO request
+        # phase (connect, each read) is bounded by 15 s, the whole load is not.
         refresher = ThreadPoolExecutor(
             max_workers=1, thread_name_prefix="cache-refresh"
         )
@@ -73,8 +74,9 @@ def create_app(
             )
             application.state.fuel_price_provider = provider
             if warm_cache:
-                # The full MITECO station download takes ~25 s; do it in the
-                # background so startup and /health stay immediate.
+                # The MITECO station download took ~3 s on 2026-11-29 and up to
+                # 33 s on 2026-11-28; do it in the background so startup and
+                # /health stay immediate.
                 warmup = threading.Thread(
                     target=_warm_cache,
                     args=(provider,),

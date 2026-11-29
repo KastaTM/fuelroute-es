@@ -157,6 +157,7 @@ class CachingFuelPriceProvider:
         """Run one upstream load and resolve ``flight``; never raises."""
         try:
             fetched = fetch()
+            replacement = _Entry(fetched.value, self._time())
         except BaseException as error:  # noqa: BLE001 - waiters must be released
             with self._lock:
                 if self._inflight.get(key) is flight:
@@ -166,7 +167,6 @@ class CachingFuelPriceProvider:
                     self._entries[key] = replace(current, sync_refresh_required=True)
             flight.set_exception(error)
             return
-        replacement = _Entry(fetched.value, self._time())
         with self._lock:
             self._entries[key] = replacement
             if self._inflight.get(key) is flight:
@@ -193,17 +193,36 @@ class CachingFuelPriceProvider:
                 )
 
         try:
-            self._refresh_executor(refresh)
+            handle = self._refresh_executor(refresh)
         except Exception as error:  # noqa: BLE001 - e.g. executor already shut down
-            with self._lock:
-                if self._inflight.get(key) is flight:
-                    del self._inflight[key]
-            flight.set_exception(error)
+            self._release(key, flight, error)
             logger.warning(
                 "cache key=%s background refresh not started: %s",
                 key[0],
                 type(error).__name__,
             )
+            return
+        if isinstance(handle, Future):
+            # A queued refresh cancelled by executor shutdown never runs: release
+            # its flight so later callers do not wait for it forever.
+            def release_if_cancelled(done: Future[object]) -> None:
+                if done.cancelled():
+                    self._release(
+                        key,
+                        flight,
+                        ProviderUnavailableError(str(key[0]), "refresh cancelled"),
+                    )
+
+            handle.add_done_callback(release_if_cancelled)
+
+    def _release(
+        self, key: CacheKey, flight: Future[_Entry], error: BaseException
+    ) -> None:
+        with self._lock:
+            if self._inflight.get(key) is flight:
+                del self._inflight[key]
+        if not flight.done():
+            flight.set_exception(error)
 
     def _await_load(
         self, key: CacheKey, entry: _Entry | None, flight: Future[_Entry]
