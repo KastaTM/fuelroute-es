@@ -54,6 +54,28 @@ E1–E13 en PASS son condición de cierre (criterio D1 del brief 05). E14, E15 y
 
 **Resultado del 2026-11-28 sobre `ec1fe03`:** E1–E13 en PASS (E5, E11 y E12 con hallazgos u observaciones). E14 y el log, registrados como hallazgos. E15 en PASS. Los hallazgos H1–H4 quedan pendientes de clasificación y aprobación en `docs/phases/05-report.md`.
 
+## Re-smoke parcial sobre `feae623` (2026-11-29)
+
+Pedido por el orquestador para cerrar el brief 05: comprueba H1 en uso real (warm-up y caducidad de la caché) y repite los pasos de error y de permiso. Usa la skill `ios-smoke-record`.
+
+| Campo | Valor |
+| --- | --- |
+| Fecha | 2026-11-29, de 13:11 a 13:37 aprox. |
+| Dispositivo | iPhone 17, iOS 27.2.1, Expo Go 58.0.5 (admite SDK 58.0.0) |
+| SHA probado | `feae623` (`main`, squash del PR #13). La rama `phase4/close-evidence` solo cambia documentación |
+| Backend | En la IP de la LAN del PC (no se registra), sin log de acceso. Para poder ver la hora de «cache warm-up completed» se arrancó con un wrapper equivalente al comando documentado más el logging a nivel INFO: `uv run --locked python -c "import logging, uvicorn; logging.basicConfig(level=logging.INFO, format='%(asctime)s %(name)s %(message)s'); uvicorn.run('app:app', host='<LAN_IP>', port=8000, access_log=False)"` |
+| App | Expo con `EXPO_PUBLIC_API_URL` como variable de entorno de la sesión |
+
+| Nº | Paso | Resultado | Observado |
+| --- | --- | --- | --- |
+| S1 | Tiempo hasta «cache warm-up completed» | Verificado | Productos a las 13:11:01,37; estaciones a las 13:11:01,97; `cache warm-up completed` a las **13:11:03,97**: **~2,6 s** desde el arranque. En el segundo arranque (E12) fueron ~2,4 s. **Nota:** con el comando documentado (`uvicorn … --no-access-log`) esta línea **no aparece**, porque se escribe con el logger `app` a nivel INFO y uvicorn no lo configura. Solo se ven los avisos de nivel WARNING o superior, como el de fallo del warm-up |
+| S2 | Búsqueda cercana nada más arrancar, antes de que termine el warm-up | No reproducible | La búsqueda, lanzada a la señal de arranque, dio resultados en **~2 s**. En el log solo hay una descarga de `EstacionesTerrestres`, así que se sirvió con el warm-up ya terminado. Con un warm-up de ~2,6 s no se puede lanzar a mano una búsqueda que llegue antes |
+| S3 | Con el warm-up terminado: E5, E6 y E7 | PASS | E5: carga casi instantánea y estaciones reales. E6 y E7: PASS |
+| S4 | Búsqueda cercana tras 11–12 min de inactividad | PASS | Sin actividad de 13:16:38 a 13:28:14; caché con ~17 min (caducada a los 10). Búsqueda: **~3 s, con resultados y 0 reintentos**. El log confirma el refresco **síncrono**: la búsqueda provocó una nueva descarga de `EstacionesTerrestres` a las 13:29:27. El 28/11, el mismo refresco tardaba entre 24 y 33 s: el tiempo depende de la latencia de MITECO en cada momento |
+| S5 | E11 y E12: backend parado → mensaje → arrancar → reintento | PASS | E11: la búsqueda cercana muestra «No se puede conectar con el servicio. Comprueba tu conexión.» al cabo de **~30 s**, con «Reintentar búsqueda». La manual muestra «No se pudo cargar el catálogo de provincias» y «… de combustibles» al cabo de **~15 s**. Sin URL, sin traza y sin «sin resultados». Hoy aparece el mensaje de **conexión**, no el de timeout (H2 no reproducido), pero tarda hasta 30 s. E12: todo se recupera **al primer reintento** |
+| S6 | E13: permiso denegado → búsqueda manual | PASS | Aparece «Buscar por municipio» y abre la búsqueda manual sin pedir el GPS |
+| S7 | «Buscar por municipio» sin vehículo guardado | No ejecutado | No se puede probar sin tocar código ni borrar los datos de Expo Go: la app no tiene opción para borrar el vehículo. La evidencia es el test `mobile/tests/homeManualAccess.test.tsx` (PR #13) |
+
 ## Anexo: Android (opcional)
 
 Se conserva el procedimiento original. Ya no es condición de cierre.

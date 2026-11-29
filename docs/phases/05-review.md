@@ -22,6 +22,8 @@ Ninguno.
 
 ## Limitaciones aceptables
 
+El orquestador aceptó R2, R3, R5 y R6 como limitaciones el 29/11/2026.
+
 | ID | Hallazgo | Evidencia | Verificado |
 |---|---|---|---|
 | R2 | El PR #7 mezcla B con la migración C (Expo 57→58, RN 0.86→0.88, React 19.2→19.3, Jest 29→30) | Se debe al orden aprobado por el propietario: C se integró en `phase4/mobile-mvp` mediante el PR #6, revisado aparte. Consta en `05-report.md` §2. Las dependencias nuevas de la fase 4 (`async-storage`, `expo-location`, `expo-router` y sus peers) son necesarias; no hay nada de la fase 5 | Sí (diff) |
@@ -43,4 +45,4 @@ Ninguno.
 
 ## Veredicto
 
-Aceptable para el cierre de la fase 4. **R1** se corrigió el 2026-11-29 por decisión del propietario (PR #13). R2, R3, R5 y R6 quedan como limitaciones aceptables.
+Aceptable para el cierre de la fase 4. **R1** se corrigió el 2026-11-29 por decisión del propietario (PR #13). R2, R3, R5 y R6 son limitaciones aceptadas por el orquestador (29/11/2026).
