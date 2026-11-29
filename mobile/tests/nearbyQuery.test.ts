@@ -50,7 +50,10 @@ test('builds exact required nearby query without unrelated vehicle fields', asyn
     { ...query!, sort_by: 'distance' },
     { baseUrl: 'https://api.example.test', fetchImpl },
   );
-  const url = new URL(fetchImpl.mock.calls[0][0] as string);
+  // The first call is the /health probe; the search is the last one.
+  const url = new URL(
+    fetchImpl.mock.calls[fetchImpl.mock.calls.length - 1][0] as string,
+  );
   expect(url.pathname).toBe('/stations/nearby');
   expect(Object.fromEntries(url.searchParams)).toEqual({
     lat: '40.42',
