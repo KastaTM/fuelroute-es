@@ -31,7 +31,7 @@ Todos fueron aprobados por el propietario en el chat de Claude Code el 2026-11-2
 | Nº | Criterio | Evidencia | Estado |
 |---|---|---|---|
 | A1 | PR de A fusionado con CI en success | PR #4 → `a800aaf`; CI de `main` [run 46156846435](https://github.com/KastaTM/fuelroute-es/actions/runs/46156846435) en success | Verificado |
-| A2 | Una sesión nueva de Claude Code carga `AGENTS.md` | No se pudo abrir una sesión nueva: la CLI no tenía sesión iniciada y el clasificador del modo automático denegó crearla desde la app. Base técnica: Claude Code 2.1.325 y ningún `CLAUDE.md` en el proyecto ni por encima. Es una deducción, no una evidencia | No ejecutado |
+| A2 | Una sesión nueva de Claude Code carga `AGENTS.md` | 2026-11-29: el panel **Memoria** (`/memory`) de una sesión de Claude Code abierta por el propietario en el repo muestra «Instrucciones del proyecto · `C:\Projectsuelroute-es\AGENTS.md` · 62 líneas · leído al iniciar la sesión», con el contenido de `AGENTS.md` (primera línea `# AGENTS.md — FuelRoute ES`). El 28/11 no se pudo comprobar porque la CLI no tenía sesión iniciada | Verificado |
 | A3 | `scripts/check.ps1` con código 0 | Salida en el PR #4: 12/12 Verificado, `LASTEXITCODE=0` | Verificado |
 | A4 | `/quality-gates` produce la tabla con salida real | Tabla pegada en el PR #4 | Verificado |
 | A5 | `deny` bloquea el force push | Denegaciones reales en Bash y PowerShell con `--dry-run`, pegadas en el PR #4 | Verificado |

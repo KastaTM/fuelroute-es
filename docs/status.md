@@ -15,12 +15,12 @@ Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.
 | Incremento | PR | Estado |
 |---|---|---|
 | A0: parches de Expo SDK 57 (excepción aprobada por el propietario) | [#5](https://github.com/KastaTM/fuelroute-es/pull/5) → `main` (`837f0b5`) | Verificado: fusionado con CI en success |
-| A: flujo de agentes v2 | [#4](https://github.com/KastaTM/fuelroute-es/pull/4) → `main` (`a800aaf`) | Verificado: fusionado; CI de `main` en success ([run 46156846435](https://github.com/KastaTM/fuelroute-es/actions/runs/46156846435)). A2 (carga de `AGENTS.md` en una sesión nueva) quedó como No ejecutado |
+| A: flujo de agentes v2 | [#4](https://github.com/KastaTM/fuelroute-es/pull/4) → `main` (`a800aaf`) | Verificado: fusionado; CI de `main` en success ([run 46156846435](https://github.com/KastaTM/fuelroute-es/actions/runs/46156846435)). A2 (carga de `AGENTS.md` en una sesión nueva) verificado el 29/11 con el panel Memoria (`/memory`) |
 | C: Expo SDK 57 → 58 (adelantado a B con aprobación del propietario) | [#6](https://github.com/KastaTM/fuelroute-es/pull/6) → `phase4/mobile-mvp` (`97b5e75`) | Verificado: fusionado con CI en success. Lo revisó el ejecutor a petición del propietario; no hubo revisión de Codex |
 | B: integración de la fase 4 y adaptación a iOS | [#7](https://github.com/KastaTM/fuelroute-es/pull/7) → `main` (`ec1fe03`) | Verificado: fusionado por el propietario con CI en success ([run 46163034924](https://github.com/KastaTM/fuelroute-es/actions/runs/46163034924)); CI de `main` en success ([run 46163711255](https://github.com/KastaTM/fuelroute-es/actions/runs/46163711255)) |
 | D: smoke en el iPhone | [#8](https://github.com/KastaTM/fuelroute-es/pull/8) | Verificado: E1–E13 en PASS sobre `ec1fe03`; E14 y el log registrados como hallazgos; E15 en PASS |
 | E: revisión e informe | [#9](https://github.com/KastaTM/fuelroute-es/pull/9), [05-review.md](phases/05-review.md) | Verificado: informe hecho; revisión del PR #7 hecha por el subagente `revisor` (sin Codex desde el 29/11/2026), sin bloqueantes; R1 corregido en el [PR #13](https://github.com/KastaTM/fuelroute-es/pull/13) |
-| Cierre: evidencias pendientes (A2, re-smoke sobre `feae623`, decisiones del orquestador) | [#14](https://github.com/KastaTM/fuelroute-es/pull/14) (`phase4/close-evidence`) | Re-smoke y decisiones registrados; A2 pendiente |
+| Cierre: evidencias pendientes (A2, re-smoke sobre `feae623`, decisiones del orquestador) | [#14](https://github.com/KastaTM/fuelroute-es/pull/14) (`phase4/close-evidence`) | Verificado: re-smoke, decisiones del orquestador y A2 registrados; pendiente el merge |
 
 ## VALIDACIÓN MANUAL
 
@@ -50,4 +50,4 @@ Fase 4 — MVP móvil, cierre. Brief: [docs/phases/05-brief.md](phases/05-brief.
 
 ## PRÓXIMA ACCIÓN
 
-Registrar A2 (pendiente de la línea de arranque de una sesión nueva) en el [PR #14](https://github.com/KastaTM/fuelroute-es/pull/14). Después, cierre formal de la fase 4 por el orquestador.
+Merge del [PR #14](https://github.com/KastaTM/fuelroute-es/pull/14) y cierre formal de la fase 4 por el orquestador.
