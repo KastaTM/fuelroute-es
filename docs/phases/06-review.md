@@ -46,6 +46,7 @@ Petición del propietario del 30/11, fuera de los incrementos del brief.
 - Revisado: `98e09c9`, con el modelo `sonnet`.
 - Ejecutado por el revisor: `scripts/check.ps1 -Only mobile`, VERIFICADO; lectura del diff, de `numbers.ts` y de los tests; grep de números sin formatear en `src/app` y `src/components` (ninguno).
 - No ejecutado por el revisor: comprobación en el iPhone.
+- Comprobación en el iPhone del propietario (30/11, `75e39a6`, Expo Go): inicio, búsqueda cercana (tarjeta, detalle y costes) y búsqueda manual muestran los números con el formato acordado. Verificado.
 - Criterios del propietario: coma decimal, precio con 3 decimales, euros con 2, cantidades con máximo 2, coordenadas y formularios sin cambios, sin dependencias ni backend. Todos Verificados.
 - Veredicto: sin bloqueantes.
 
