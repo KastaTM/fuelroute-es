@@ -116,8 +116,8 @@ test('success renders backend metrics literally, reachability and straight-line 
   fetchNearby.mockResolvedValue(response);
   await showResults({ ...query, liters: 20, autonomy_km: 80 });
   expect(await screen.findByText('Primera')).toBeTruthy();
-  expect(screen.getByText('Precio: 1.500 €/L')).toBeTruthy();
-  expect(screen.getByText('2.5 km en línea recta')).toBeTruthy();
+  expect(screen.getByText('Precio: 1,500 €/L')).toBeTruthy();
+  expect(screen.getByText('2,5 km en línea recta')).toBeTruthy();
   expect(screen.getByText('Dirección: Calle Uno')).toBeTruthy();
   expect(screen.getByText('Horario: 24 horas')).toBeTruthy();
   expect(screen.getByText('Posiblemente alcanzable')).toBeTruthy();
@@ -125,16 +125,14 @@ test('success renders backend metrics literally, reachability and straight-line 
     screen.getByText('Confirma la ruta real antes de desplazarte.'),
   ).toBeTruthy();
   expect(screen.getByText('Autonomía utilizable estimada: 64 km')).toBeTruthy();
+  expect(screen.getByText('Coste estimado de repostaje: 30,00 €')).toBeTruthy();
   expect(
-    screen.getByText('Coste estimado de repostaje: 30.000 €'),
+    screen.getByText('Combustible estimado de desplazamiento: 0,16 L'),
   ).toBeTruthy();
   expect(
-    screen.getByText('Combustible estimado de desplazamiento: 0.1625 L'),
+    screen.getByText('Coste aproximado de desplazamiento: 0,24 €'),
   ).toBeTruthy();
-  expect(
-    screen.getByText('Coste aproximado de desplazamiento: 0.24375 €'),
-  ).toBeTruthy();
-  expect(screen.getByText('Coste efectivo estimado: 30.24375 €')).toBeTruthy();
+  expect(screen.getByText('Coste efectivo estimado: 30,24 €')).toBeTruthy();
   expect(
     screen.getByText(/Las distancias son aproximadas y en línea recta/),
   ).toBeTruthy();

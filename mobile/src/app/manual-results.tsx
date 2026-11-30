@@ -8,6 +8,7 @@ import type { ListResponse, ManualStation } from '../api/dto';
 import { toNearbyUserMessage } from '../api/nearbyUserMessage';
 import { ActionButton } from '../components/ActionButton';
 import { GoButton } from '../components/GoButton';
+import { formatPricePerLiter } from '../format/numbers';
 import { useManualSearch } from '../state/ManualSearchContext';
 
 type ResultsState =
@@ -129,7 +130,9 @@ export default function ManualResultsScreen() {
             {item.station.municipality ? (
               <Text>Municipio: {item.station.municipality}</Text>
             ) : null}
-            <Text>Precio: {item.price.price_eur_l} €/L</Text>
+            <Text>
+              Precio: {formatPricePerLiter(item.price.price_eur_l)} €/L
+            </Text>
             <Text>
               Horario: {item.station.schedule ?? 'Horario no disponible'}
             </Text>

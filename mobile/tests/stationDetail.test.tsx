@@ -162,25 +162,23 @@ test('Ver selects each station and detail displays backend fields and stale fres
   expect(screen.getByText('Código postal: 28001')).toBeTruthy();
   expect(screen.getByText('Coordenadas: 40.43123, -3.71235')).toBeTruthy();
   expect(screen.getByText('Combustible: Gasolina 95 (G95)')).toBeTruthy();
-  expect(screen.getByText('Precio: 1.500 €/L')).toBeTruthy();
+  expect(screen.getByText('Precio: 1,500 €/L')).toBeTruthy();
   expect(screen.getByText('Horario: 24 horas')).toBeTruthy();
-  expect(screen.getByText('Distancia: 2.5 km en línea recta')).toBeTruthy();
+  expect(screen.getByText('Distancia: 2,5 km en línea recta')).toBeTruthy();
   expect(screen.getByText(/no representa una ruta por carretera/)).toBeTruthy();
   expect(screen.getByText('Posiblemente alcanzable')).toBeTruthy();
   expect(
     screen.getByText('Confirma la ruta real antes de desplazarte.'),
   ).toBeTruthy();
   expect(screen.getByText('Autonomía utilizable estimada: 64 km')).toBeTruthy();
+  expect(screen.getByText('Coste estimado de repostaje: 30,00 €')).toBeTruthy();
   expect(
-    screen.getByText('Coste estimado de repostaje: 30.000 €'),
+    screen.getByText('Combustible estimado de desplazamiento: 0,16 L'),
   ).toBeTruthy();
   expect(
-    screen.getByText('Combustible estimado de desplazamiento: 0.1625 L'),
+    screen.getByText('Coste aproximado de desplazamiento: 0,24 €'),
   ).toBeTruthy();
-  expect(
-    screen.getByText('Coste aproximado de desplazamiento: 0.24375 €'),
-  ).toBeTruthy();
-  expect(screen.getByText('Coste efectivo estimado: 30.24375 €')).toBeTruthy();
+  expect(screen.getByText('Coste efectivo estimado: 30,24 €')).toBeTruthy();
   expect(screen.getByText(/no es un coste de ruta real/)).toBeTruthy();
   expect(
     screen.getByText('Datos guardados de una actualización anterior.'),
