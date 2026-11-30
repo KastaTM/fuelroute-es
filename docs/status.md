@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Registro de estado mantenido por el ejecutor y leído por el orquestador. Solo contiene hechos con su estado (Verificado / Fallido / No ejecutado / Pendiente / No aplicable). Fecha de corte: 2026-11-29.
+Registro de estado mantenido por el ejecutor y leído por el orquestador. Solo contiene hechos con su estado (Verificado / Fallido / No ejecutado / Pendiente / No aplicable). Fecha de corte: 2026-11-30.
 
 ## PROYECTO
 
@@ -15,8 +15,8 @@ Fase 5 — «Ir» con Google Maps, robustez de la búsqueda y cierre del flujo M
 | Incremento | Rama | PR | Estado |
 |---|---|---|---|
 | A: revisor del proyecto, Dependabot y CI programada | `chore/phase5-tooling` | [#15](https://github.com/KastaTM/fuelroute-es/pull/15) → `main` (`9d19f33`); corrección de uv en [#18](https://github.com/KastaTM/fuelroute-es/pull/18) (`e9d5f1b`) | A1, A2 y A4 verificados ([run `workflow_dispatch` 46311071333](https://github.com/KastaTM/fuelroute-es/actions/runs/46311071333)). A3: npm y github-actions verificados; uv pendiente del run programado del lunes |
-| B: caché *stale-while-revalidate* y errores rápidos (H1 residual, H2, R16) | `phase5/cache-latency` | [#19](https://github.com/KastaTM/fuelroute-es/pull/19) (borrador) | Revisión del `revisor` (`opus`) sin bloqueantes, R1–R8 resueltos ([06-review.md](phases/06-review.md)). R16 diagnosticado: el firewall de Windows descarta los paquetes en silencio (Safari en el iPhone, ~1 min, «el servidor no responde»). Comprobación puntual en el iPhone hecha por el propietario. Pendiente: merge |
-| C: botón «Ir» (Google Maps) | `phase5/go-button` | — | Pendiente |
+| B: caché *stale-while-revalidate* y errores rápidos (H1 residual, H2, R16) | `phase5/cache-latency` | [#19](https://github.com/KastaTM/fuelroute-es/pull/19) → `main` (`d989d0b`) | Verificado: fusionado con CI en success; revisión del `revisor` sin bloqueantes ([06-review.md](phases/06-review.md)); R16 diagnosticado en el iPhone |
+| C: botón «Ir» (Google Maps) | `phase5/go-button` | [#21](https://github.com/KastaTM/fuelroute-es/pull/21) | Revisión del `revisor` sin bloqueantes ([06-review.md](phases/06-review.md)); comprobación en el iPhone verificada el 30/11 (abre la app de Google Maps con destino en la estación). Pendiente: merge del propietario |
 | D: orden «Recomendado» | `phase5/recommended-sort` | — | Pendiente |
 | E: aviso de ubicación aproximada (H3) | `phase5/approximate-location` | — | Pendiente |
 | F: smoke final e informe | `phase5/close` | — | Pendiente |
@@ -54,4 +54,4 @@ Brief [05](phases/05-brief.md), informe [05-report.md](phases/05-report.md) y re
 
 ## PRÓXIMA ACCIÓN
 
-Merge del PR #19 (B) por el propietario; después, incremento C (botón «Ir»). Comprobar el lunes el run de Dependabot para uv (A3).
+Merge del PR #21 (C) por el propietario; después, plan del incremento D. Comprobar el run de Dependabot para uv (A3).

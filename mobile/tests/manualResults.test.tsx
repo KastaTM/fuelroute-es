@@ -6,7 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 import { useEffect, useState } from 'react';
-import { Text } from 'react-native';
+import { Linking, Text } from 'react-native';
 
 import { searchStationsByMunicipality } from '../src/api/client';
 import type { Freshness, ManualStation } from '../src/api/dto';
@@ -266,4 +266,26 @@ test('direct manual results without a session stay idle and recover', async () =
   expect(search).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByLabelText('Volver a búsqueda'));
   expect(mockReplace).toHaveBeenCalledWith('/manual');
+});
+
+test('«Ir» in manual results and detail opens Google Maps to the station', async () => {
+  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  try {
+    search.mockResolvedValue({ items: [station], freshness });
+    await show();
+    const toStation =
+      'https://www.google.com/maps/dir/?api=1&destination=39.123456,-1.234567&travelmode=driving';
+    await fireEvent.press(
+      await screen.findByLabelText('Ir a Primera con Google Maps'),
+    );
+    expect(openURL).toHaveBeenLastCalledWith(toStation);
+    await fireEvent.press(screen.getByLabelText('Ver Primera'));
+    await fireEvent.press(
+      screen.getByLabelText('Ir a Primera con Google Maps'),
+    );
+    expect(openURL).toHaveBeenLastCalledWith(toStation);
+    expect(openURL).toHaveBeenCalledTimes(2);
+  } finally {
+    openURL.mockRestore();
+  }
 });

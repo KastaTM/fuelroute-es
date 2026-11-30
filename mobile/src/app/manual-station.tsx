@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton } from '../components/ActionButton';
+import { GoButton } from '../components/GoButton';
 import { useManualSearch } from '../state/ManualSearchContext';
 
 export default function ManualStationScreen() {
@@ -48,6 +49,7 @@ export default function ManualStationScreen() {
           </Text>
         ) : null}
         <Text style={styles.brand}>{station.brand ?? 'Estación'}</Text>
+        <GoButton station={station} name={station.brand ?? 'Estación'} />
         {station.address ? <Text>Dirección: {station.address}</Text> : null}
         {station.municipality ? (
           <Text>Municipio: {station.municipality}</Text>

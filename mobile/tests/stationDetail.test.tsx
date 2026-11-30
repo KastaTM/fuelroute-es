@@ -119,7 +119,7 @@ function Flow({ start = 'results' }: { start?: 'results' | 'station' }) {
   );
 }
 
-import { Pressable, Text } from 'react-native';
+import { Linking, Pressable, Text } from 'react-native';
 function TextProbe({ value }: { value: string }) {
   return <Text testID="flow-state">{value}</Text>;
 }
@@ -277,4 +277,30 @@ test('direct detail entry and replaced search recover without fetch', async () =
   );
   await fireEvent.press(screen.getByLabelText('Volver a Resultados'));
   expect(mockReplace).toHaveBeenCalledWith('/results');
+});
+
+test('«Ir» in nearby results and detail opens Google Maps to the station, never the user', async () => {
+  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  try {
+    nearby.mockResolvedValue({ items: [first], freshness });
+    await show();
+    const toStation =
+      'https://www.google.com/maps/dir/?api=1&destination=40.431235,-3.712346&travelmode=driving';
+    await fireEvent.press(
+      await screen.findByLabelText('Ir a Primera con Google Maps'),
+    );
+    expect(openURL).toHaveBeenLastCalledWith(toStation);
+    await fireEvent.press(screen.getByLabelText('Ver Primera'));
+    await fireEvent.press(
+      screen.getByLabelText('Ir a Primera con Google Maps'),
+    );
+    expect(openURL).toHaveBeenLastCalledWith(toStation);
+    expect(openURL).toHaveBeenCalledTimes(2);
+    // The search origin (query lat 40.42, lon -3.7) never reaches Google Maps.
+    for (const [url] of openURL.mock.calls) {
+      expect(url).not.toMatch(/40\.42|-3\.70|origin/);
+    }
+  } finally {
+    openURL.mockRestore();
+  }
 });
