@@ -22,3 +22,18 @@ Revisiones del subagente `revisor` ([`.claude/agents/revisor.md`](../../.claude/
 | R6 | Nota | `test_concurrent_misses_share_one_upstream_load` podía fallar si un hilo llegaba después de liberar la carga | Confirmado leyendo el código (no reproducido) | El test acepta `hit` para los hilos que llegan tarde y sigue exigiendo 1 descarga |
 | R7 | Limitación aceptable | Con una Wi‑Fi en la que `/health` tarde más de 3 s se muestra «No se puede conectar»; cada búsqueda suma una petición | Confirmado; coherente con el brief §4.B.4 | Documentado en el README |
 | R8 | Nota | El comentario «~25 s» de `app.py` estaba desactualizado | Confirmado | Corregido |
+
+## Incremento C — [PR #21](https://github.com/KastaTM/fuelroute-es/pull/21) (`phase5/go-button`)
+
+- Revisado: `ca71c2b`, con el modelo `sonnet` (brief §10).
+- Ejecutado por el revisor: `scripts/check.ps1 -Only mobile`, VERIFICADO (los 8 pasos); `gh pr checks 21`, backend, mobile y security en pass; lectura completa del diff y de los tests.
+- No ejecutado por el revisor: prueba física en el iPhone.
+- Comprobado sin hallazgos: formato exacto de la URL, precisión fija con punto decimal, signos, límites, valores nulos, NaN, Infinity, texto, 0,0 y -0; la ubicación del usuario no puede colarse; manejo de error sin URL ni traza; integración en las cuatro pantallas; sin cambios en `app.json` ni en dependencias; coherencia con ADR-002 y ADR-004.
+- Criterios: C1 y C2 Verificados.
+- Veredicto: sin bloqueantes.
+
+| ID | Clasificación | Hallazgo | Verificación del ejecutor | Estado |
+|---|---|---|---|---|
+| R1 | Nota | El párrafo de Fase 4 de `PROJECT_CONTEXT.md` decía, sin fecha, que «Ir» no estaba implementado | Confirmado | Fechado («A esa fecha…») con remisión a las decisiones de Fase 5 |
+| R2 | Nota | La explicación del botón deshabilitado no estaba enlazada al botón para el lector de pantalla | Confirmado | `accessibilityHint` añadido (nueva prop opcional de `ActionButton`) y probado en `goButton.test.tsx` |
+| R3 | Limitación aceptable | En iOS, `openURL` con https casi nunca falla (abre la web si no hay app); el mensaje de error cubre fallos raros | Confirmado | Sin cambios |

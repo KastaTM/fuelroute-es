@@ -71,6 +71,7 @@ describe('GoButton', () => {
       await render(<GoButton station={station} name="Sur" />);
       const button = screen.getByLabelText('Ir a Sur con Google Maps');
       expect(button).toBeDisabled();
+      expect(button.props.accessibilityHint).toBe(GO_UNAVAILABLE_MESSAGE);
       expect(screen.getByText(GO_UNAVAILABLE_MESSAGE)).toBeTruthy();
       await fireEvent.press(button);
       expect(openURL).not.toHaveBeenCalled();

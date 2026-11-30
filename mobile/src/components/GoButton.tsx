@@ -38,6 +38,7 @@ export function GoButton({
       <ActionButton
         label="Ir"
         accessibilityLabel={`Ir a ${name} con Google Maps`}
+        accessibilityHint={url === null ? GO_UNAVAILABLE_MESSAGE : undefined}
         disabled={url === null}
         onPress={() => void open()}
       />

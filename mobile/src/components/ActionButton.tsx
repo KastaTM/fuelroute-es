@@ -3,17 +3,20 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 export function ActionButton({
   label,
   accessibilityLabel = label,
+  accessibilityHint,
   onPress,
   disabled = false,
 }: {
   label: string;
   accessibilityLabel?: string;
+  accessibilityHint?: string;
   onPress: () => void;
   disabled?: boolean;
 }) {
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
