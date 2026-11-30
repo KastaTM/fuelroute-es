@@ -21,6 +21,7 @@ from fuelroute.providers.base import (
 from fuelroute.services.economics import DEFAULT_SAFETY_RESERVE_PERCENT, Reachability
 from fuelroute.services.nearby import NearbySearchRequest, search_nearby
 from fuelroute.services.personalized_nearby import (
+    AppliedSort,
     PersonalizedNearbyRequest,
     PersonalizedSortBy,
     personalize_nearby,
@@ -216,6 +217,12 @@ class NearbyStationResponse(BaseModel):
 class NearbyStationsResponse(BaseModel):
     items: list[NearbyStationResponse]
     freshness: FreshnessResponse
+    applied_sort: AppliedSort = Field(
+        description=(
+            "Criterion actually used. recommended resolves to effective_cost when "
+            "liters and consumption are given, otherwise to price."
+        )
+    )
 
 
 def _station_response(station: Station) -> StationResponse:
@@ -307,7 +314,9 @@ def search_stations(
         "travel liters use Haversine distance and consumption, valued at the selected "
         "fuel price of each candidate station as a replacement reference price, "
         "not the historical price of fuel already in the tank. Sort by distance, "
-        "price, or effective cost; limit is applied after ranking."
+        "price, effective cost, or recommended (effective cost when liters and "
+        "consumption are given, otherwise price); applied_sort reports the "
+        "criterion used. Limit is applied after ranking."
     ),
 )
 def get_nearby_stations(
@@ -345,7 +354,10 @@ def get_nearby_stations(
     sort_by: Annotated[
         PersonalizedSortBy,
         Query(
-            description="distance, price, or effective_cost; limit follows final sort."
+            description=(
+                "distance, price, effective_cost, or recommended; "
+                "limit follows final sort."
+            )
         ),
     ] = PersonalizedSortBy.DISTANCE,
 ) -> NearbyStationsResponse:
@@ -393,4 +405,5 @@ def get_nearby_stations(
             for item in result.items
         ],
         freshness=_freshness(result.freshness),
+        applied_sort=result.applied_sort,
     )
