@@ -31,6 +31,7 @@ Revisiones del subagente `revisor` ([`.claude/agents/revisor.md`](../../.claude/
 - Comprobado sin hallazgos: formato exacto de la URL, precisión fija con punto decimal, signos, límites, valores nulos, NaN, Infinity, texto, 0,0 y -0; la ubicación del usuario no puede colarse; manejo de error sin URL ni traza; integración en las cuatro pantallas; sin cambios en `app.json` ni en dependencias; coherencia con ADR-002 y ADR-004.
 - Criterios: C1 y C2 Verificados.
 - Veredicto: sin bloqueantes.
+- Comprobación puntual en el iPhone del propietario (30/11, `2c371a2`, Expo Go): «Ir» desde la tarjeta y el detalle de la búsqueda cercana y de la manual lleva a la estación y abre la app de Google Maps. Verificado.
 
 | ID | Clasificación | Hallazgo | Verificación del ejecutor | Estado |
 |---|---|---|---|---|
