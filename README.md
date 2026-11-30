@@ -112,6 +112,8 @@ Arrancar FastAPI escuchando en la interfaz LAN correspondiente, por ejemplo desd
 
 La búsqueda manual móvil se abre desde Inicio o después de un fallo de ubicación, permite elegir provincia, municipio y combustible desde los catálogos del backend y funciona sin GPS. Sin ubicación del usuario no se calcula ni muestra distancia. La selección y los resultados viven solo en memoria durante el flujo Manual → Resultados → Detalle.
 
+El botón «Ir» de las tarjetas de resultados (cercanos y manuales) y de los detalles abre Google Maps con la ruta en coche hasta la estación (`https://www.google.com/maps/dir/?api=1&destination=<lat>,<lon>&travelmode=driving`). Solo se envían las coordenadas de la estación, nunca la ubicación del usuario. En iOS abre la app de Google Maps si está instalada y, si no, la web; no requiere configuración en `app.json`. Si la estación no tiene coordenadas válidas, el botón aparece deshabilitado con una explicación.
+
 ### Vehículo local (incremento 4.2)
 
 Inicio carga un único vehículo activo desde AsyncStorage. Si no existe, ofrece «Configurar vehículo»; «Mi vehículo» permite crearlo o editarlo. Se guarda bajo la clave versionada `fuelroute.vehicle.v1` como JSON con versión 1. La lectura y la escritura validan el vehículo; un registro incompatible no se borra automáticamente. AsyncStorage no cifra los datos, por lo que aquí solo se guardan los campos del vehículo y nunca credenciales, ubicación o búsquedas.
