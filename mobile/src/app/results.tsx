@@ -7,6 +7,7 @@ import { getNearbyStations } from '../api/client';
 import type { ListResponse, NearbyStation } from '../api/dto';
 import { toNearbyUserMessage } from '../api/nearbyUserMessage';
 import { ActionButton } from '../components/ActionButton';
+import { GoButton } from '../components/GoButton';
 import { NearbyMetrics } from '../components/NearbyMetrics';
 import type { NearbySort } from '../domain/nearbyQuery';
 import { useNearbySearch } from '../state/NearbySearchContext';
@@ -48,6 +49,7 @@ function StationCard({
         accessibilityLabel={`Ver ${station.brand ?? 'Estación'}`}
         onPress={onView}
       />
+      <GoButton station={station} name={station.brand ?? 'Estación'} />
     </View>
   );
 }

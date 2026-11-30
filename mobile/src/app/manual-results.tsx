@@ -7,6 +7,7 @@ import { searchStationsByMunicipality } from '../api/client';
 import type { ListResponse, ManualStation } from '../api/dto';
 import { toNearbyUserMessage } from '../api/nearbyUserMessage';
 import { ActionButton } from '../components/ActionButton';
+import { GoButton } from '../components/GoButton';
 import { useManualSearch } from '../state/ManualSearchContext';
 
 type ResultsState =
@@ -136,6 +137,10 @@ export default function ManualResultsScreen() {
               label="Ver"
               accessibilityLabel={`Ver ${item.station.brand ?? 'Estación'}`}
               onPress={() => viewStation(item)}
+            />
+            <GoButton
+              station={item.station}
+              name={item.station.brand ?? 'Estación'}
             />
           </View>
         )}
