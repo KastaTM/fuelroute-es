@@ -14,7 +14,7 @@ Revisiones del subagente `revisor` ([`.claude/agents/revisor.md`](../../.claude/
 
 | ID | Clasificación | Hallazgo | Verificación del ejecutor | Estado |
 |---|---|---|---|---|
-| R1 | Corregir antes de cierre | Faltaba en el PR la evidencia de B1 (líneas de log) y B4 (diagnóstico de R16) | Confirmado: la descripción era provisional | Corregido en la descripción del PR; la prueba de R16 en el iPhone sigue pendiente |
+| R1 | Corregir antes de cierre | Faltaba en el PR la evidencia de B1 (líneas de log) y B4 (diagnóstico de R16) | Confirmado: la descripción era provisional | Corregido en la descripción del PR, con la prueba de R16 en el iPhone del 30/11 (Safari, ~1 min, «el servidor no responde») |
 | R2 | Nota | En `cache.py`, si el reloj fallaba después de una carga correcta, la carga quedaba sin resolver y bloqueaba las peticiones siguientes | Confirmado: el test nuevo `test_a_failing_clock_after_a_load_still_releases_waiters` falla sin la corrección | Corregido en `de42ad7` |
 | R3 | Nota | Un refresco en cola cancelado al apagar el ejecutor no liberaba su carga | Confirmado: el test nuevo `test_refresh_cancelled_by_executor_shutdown_releases_its_flight` falla sin la corrección | Corregido en `de42ad7` |
 | R4 | Limitación aceptable | El timeout de 15 s de httpx es por fase, no total; el ADR decía lo contrario | Confirmado (`provider.py`, `timeout=self._timeout`) | Redacción corregida en el ADR-003 y en `app.py` |
