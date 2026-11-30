@@ -149,6 +149,7 @@ test('Ver selects each station and detail displays backend fields and stale fres
   nearby.mockResolvedValue({
     items: [first, { ...second, reachability_status: 'not_reachable' }],
     freshness: { ...freshness, state: 'stale', is_stale: true },
+    applied_sort: 'price',
   });
   await show();
   expect(await screen.findByLabelText('Ver Primera')).toBeTruthy();
@@ -201,7 +202,11 @@ test('Ver selects each station and detail displays backend fields and stale fres
 });
 
 test('fresh unknown detail shows neutral fallback, no invented metrics or realtime label', async () => {
-  nearby.mockResolvedValue({ items: [second], freshness });
+  nearby.mockResolvedValue({
+    items: [second],
+    freshness,
+    applied_sort: 'price' as const,
+  });
   await show();
   await fireEvent.press(await screen.findByLabelText('Ver Estación'));
   expect(screen.getByText('Alcance no evaluado')).toBeTruthy();
@@ -221,8 +226,16 @@ test('fresh unknown detail shows neutral fallback, no invented metrics or realti
 
 test('roundtrip keeps query, backend results and selected sort without another nearby request', async () => {
   nearby
-    .mockResolvedValueOnce({ items: [first, second], freshness })
-    .mockResolvedValueOnce({ items: [second, first], freshness });
+    .mockResolvedValueOnce({
+      items: [first, second],
+      freshness,
+      applied_sort: 'price' as const,
+    })
+    .mockResolvedValueOnce({
+      items: [second, first],
+      freshness,
+      applied_sort: 'price' as const,
+    });
   await show();
   await screen.findByLabelText('Ver Primera');
   await fireEvent.press(screen.getByLabelText('Precio'));
@@ -251,11 +264,11 @@ test('roundtrip keeps query, backend results and selected sort without another n
   expect(nearby).toHaveBeenCalledTimes(2);
   await fireEvent.press(screen.getByLabelText('Volver a Inicio'));
   expect(screen.getByTestId('flow-state').props.children).toBe(
-    'session:none;lat:none;sort:distance;results:none;selected:none',
+    'session:none;lat:none;sort:recommended;results:none;selected:none',
   );
   await fireEvent.press(screen.getByLabelText('Nueva búsqueda de prueba'));
   expect(screen.getByTestId('flow-state').props.children).toContain(
-    'lat:41;sort:distance;results:none;selected:none',
+    'lat:41;sort:recommended;results:none;selected:none',
   );
 });
 
@@ -265,13 +278,17 @@ test('direct detail entry and replaced search recover without fetch', async () =
   await fireEvent.press(screen.getByLabelText('Volver a Inicio'));
   expect(mockReplace).toHaveBeenCalledWith('/');
   expect(nearby).not.toHaveBeenCalled();
-  nearby.mockResolvedValue({ items: [first], freshness });
+  nearby.mockResolvedValue({
+    items: [first],
+    freshness,
+    applied_sort: 'price' as const,
+  });
   await show();
   await fireEvent.press(await screen.findByLabelText('Ver Primera'));
   await fireEvent.press(screen.getByLabelText('Nueva búsqueda de prueba'));
   expect(screen.getByText('No hay una estación seleccionada.')).toBeTruthy();
   expect(screen.getByTestId('flow-state').props.children).toContain(
-    'lat:41;sort:distance;results:none;selected:none',
+    'lat:41;sort:recommended;results:none;selected:none',
   );
   await fireEvent.press(screen.getByLabelText('Volver a Resultados'));
   expect(mockReplace).toHaveBeenCalledWith('/results');
@@ -280,7 +297,11 @@ test('direct detail entry and replaced search recover without fetch', async () =
 test('«Ir» in nearby results and detail opens Google Maps to the station, never the user', async () => {
   const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   try {
-    nearby.mockResolvedValue({ items: [first], freshness });
+    nearby.mockResolvedValue({
+      items: [first],
+      freshness,
+      applied_sort: 'price' as const,
+    });
     await show();
     const toStation =
       'https://www.google.com/maps/dir/?api=1&destination=40.431235,-3.712346&travelmode=driving';

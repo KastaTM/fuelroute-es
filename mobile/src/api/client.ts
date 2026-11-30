@@ -3,7 +3,7 @@ import {
   type ListResponse,
   type ManualStation,
   type Municipality,
-  type NearbyStation,
+  type NearbyStationsResponse,
   type Province,
   parseFuels,
   parseMunicipalities,
@@ -24,7 +24,7 @@ export interface NearbyParams {
   safety_reserve_percent?: number;
   consumption_l_100km?: number;
   liters?: number;
-  sort_by?: 'distance' | 'price' | 'effective_cost';
+  sort_by?: 'recommended' | 'distance' | 'price' | 'effective_cost';
 }
 
 export function getFuels(
@@ -83,7 +83,7 @@ export async function ensureBackendReachable(
 export async function getNearbyStations(
   params: NearbyParams,
   options?: RequestOptions,
-): Promise<ListResponse<NearbyStation>> {
+): Promise<NearbyStationsResponse> {
   await ensureBackendReachable(options);
   return requestJson(
     '/stations/nearby',
