@@ -10,6 +10,7 @@ import { ActionButton } from '../components/ActionButton';
 import { GoButton } from '../components/GoButton';
 import { NearbyMetrics } from '../components/NearbyMetrics';
 import type { NearbySort } from '../domain/nearbyQuery';
+import { formatPricePerLiter, formatQuantity } from '../format/numbers';
 import { useNearbySearch } from '../state/NearbySearchContext';
 
 type ResultsState =
@@ -39,8 +40,8 @@ function StationCard({
   return (
     <View style={styles.card}>
       <Text style={styles.brand}>{station.brand ?? 'Estación'}</Text>
-      <Text>Precio: {item.price.price_eur_l} €/L</Text>
-      <Text>{item.distance_km} km en línea recta</Text>
+      <Text>Precio: {formatPricePerLiter(item.price.price_eur_l)} €/L</Text>
+      <Text>{formatQuantity(item.distance_km)} km en línea recta</Text>
       {station.address ? <Text>Dirección: {station.address}</Text> : null}
       {station.schedule ? <Text>Horario: {station.schedule}</Text> : null}
       <NearbyMetrics item={item} />
@@ -212,8 +213,8 @@ export default function ResultsScreen() {
                     ))}
                 </View>
                 <Text style={styles.note}>
-                  Radio de búsqueda: {session.query.radius_km} km en línea
-                  recta.
+                  Radio de búsqueda: {formatQuantity(session.query.radius_km)}{' '}
+                  km en línea recta.
                 </Text>
                 <Text style={styles.note}>
                   Las distancias son aproximadas y en línea recta, no por

@@ -136,7 +136,7 @@ test('manual results and detail show only available data, stale, and back reuses
   );
   expect(screen.getByText('Dirección: Calle Uno')).toBeTruthy();
   expect(screen.getByText('Municipio: Abengibre')).toBeTruthy();
-  expect(screen.getAllByText('Precio: 1.500 €/L')).toHaveLength(2);
+  expect(screen.getAllByText('Precio: 1,500 €/L')).toHaveLength(2);
   expect(screen.getByText('Horario: 24 horas')).toBeTruthy();
   expect(
     screen.getByText('Datos guardados de una actualización anterior.'),

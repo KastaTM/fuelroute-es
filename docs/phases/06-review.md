@@ -38,3 +38,21 @@ Revisiones del subagente `revisor` ([`.claude/agents/revisor.md`](../../.claude/
 | R1 | Nota | El párrafo de Fase 4 de `PROJECT_CONTEXT.md` decía, sin fecha, que «Ir» no estaba implementado | Confirmado | Fechado («A esa fecha…») con remisión a las decisiones de Fase 5 |
 | R2 | Nota | La explicación del botón deshabilitado no estaba enlazada al botón para el lector de pantalla | Confirmado | `accessibilityHint` añadido (nueva prop opcional de `ActionButton`) y probado en `goButton.test.tsx` |
 | R3 | Limitación aceptable | En iOS, `openURL` con https casi nunca falla (abre la web si no hay app); el mensaje de error cubre fallos raros | Confirmado | Sin cambios |
+
+## Formato de números — [PR #22](https://github.com/KastaTM/fuelroute-es/pull/22) (`phase5/number-format`)
+
+Petición del propietario del 30/11, fuera de los incrementos del brief.
+
+- Revisado: `98e09c9`, con el modelo `sonnet`.
+- Ejecutado por el revisor: `scripts/check.ps1 -Only mobile`, VERIFICADO; lectura del diff, de `numbers.ts` y de los tests; grep de números sin formatear en `src/app` y `src/components` (ninguno).
+- No ejecutado por el revisor: comprobación en el iPhone.
+- Comprobación en el iPhone del propietario (30/11, `75e39a6`, Expo Go): inicio, búsqueda cercana (tarjeta, detalle y costes) y búsqueda manual muestran los números con el formato acordado. Verificado.
+- Criterios del propietario: coma decimal, precio con 3 decimales, euros con 2, cantidades con máximo 2, coordenadas y formularios sin cambios, sin dependencias ni backend. Todos Verificados.
+- Veredicto: sin bloqueantes.
+
+| ID | Clasificación | Hallazgo | Verificación del ejecutor | Estado |
+|---|---|---|---|---|
+| R1 | Nota | Un valor no válido se muestra tal cual (`NaN`, `abc`) | Confirmado; el DTO ya valida los campos | Sin cambios |
+| R2 | Nota | Números ≥ 1e21 quedan en notación exponencial | Confirmado; irrelevante para km, litros y euros | Sin cambios |
+| R3 | Nota | Faltaban tests de acarreo en `formatEuros` y `formatPricePerLiter` | Confirmado | Añadidos (`9.999` → `10,00`; `1.9996` → `2,000`) |
+| R4 | Nota | La CI del último SHA estaba en curso | La CI de `98e09c9` terminó en success | Resuelto |

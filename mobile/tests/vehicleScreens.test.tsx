@@ -114,7 +114,7 @@ describe('Inicio', () => {
     await showHome(repository(existing));
     expect(await screen.findByText('Mi coche')).toBeTruthy();
     expect(await screen.findByText('Combustible: Gasolina 95')).toBeTruthy();
-    expect(screen.getByText('Consumo medio: 6.5 L/100 km')).toBeTruthy();
+    expect(screen.getByText('Consumo medio: 6,5 L/100 km')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Editar vehículo'));
     expect(mockPush).toHaveBeenCalledWith('/vehicle');
   });
