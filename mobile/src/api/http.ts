@@ -1,5 +1,6 @@
 import { getApiBaseUrl, parseApiBaseUrl } from '../config/api';
 import {
+  ApiAbortedError,
   ApiHttpError,
   ApiNetworkError,
   ApiPayloadError,
@@ -32,11 +33,13 @@ export async function requestJson<T>(
     }
   }
 
+  // Already cancelled by the caller (for example, between the /health probe
+  // and the search): do not send the request.
+  if (options.signal?.aborted) throw new ApiAbortedError();
+
   const controller = new AbortController();
   const abortFromCaller = () => controller.abort();
-  if (options.signal?.aborted) controller.abort();
-  else
-    options.signal?.addEventListener('abort', abortFromCaller, { once: true });
+  options.signal?.addEventListener('abort', abortFromCaller, { once: true });
   let timedOut = false;
   const timer = setTimeout(() => {
     timedOut = true;
@@ -51,7 +54,9 @@ export async function requestJson<T>(
         signal: controller.signal,
       });
     } catch {
-      throw timedOut ? new ApiTimeoutError() : new ApiNetworkError();
+      if (timedOut) throw new ApiTimeoutError();
+      if (options.signal?.aborted) throw new ApiAbortedError();
+      throw new ApiNetworkError();
     }
 
     if (!response.ok) {
@@ -62,9 +67,9 @@ export async function requestJson<T>(
     try {
       payload = await response.json();
     } catch {
-      throw timedOut
-        ? new ApiTimeoutError()
-        : new ApiPayloadError('response is not valid JSON');
+      if (timedOut) throw new ApiTimeoutError();
+      if (options.signal?.aborted) throw new ApiAbortedError();
+      throw new ApiPayloadError('response is not valid JSON');
     }
     return parse(payload);
   } finally {
