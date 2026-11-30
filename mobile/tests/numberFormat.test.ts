@@ -46,6 +46,7 @@ describe('formatEuros', () => {
     ['3.456', '3,46'],
     ['0.004', '0,00'],
     ['0.999', '1,00'],
+    ['9.999', '10,00'],
     [7.1, '7,10'],
   ])('formats %p as %p', (value, expected) => {
     expect(formatEuros(value)).toBe(expected);
@@ -58,6 +59,7 @@ describe('formatPricePerLiter', () => {
     ['1.5', '1,500'],
     ['1.4595', '1,460'],
     ['2', '2,000'],
+    ['1.9996', '2,000'],
   ])('formats %p as %p', (value, expected) => {
     expect(formatPricePerLiter(value)).toBe(expected);
   });
