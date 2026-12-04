@@ -63,6 +63,7 @@ Petición del propietario del 30/11, fuera de los incrementos del brief.
 - Ejecutado por el revisor: `scripts/check.ps1` completo, VERIFICADO (13 pasos); `gh pr checks 23`, backend, mobile y security en pass; lectura completa del diff; grep de `distance` como orden por defecto en `mobile/src` (sin restos).
 - No ejecutado por el revisor: comprobación en el iPhone.
 - Comprobación en el iPhone del propietario (04/12, `85044b7`, Expo Go): «Recomendado» sale primero y seleccionado; sin litros ordena por precio y muestra «Más barata por litro…»; con litros muestra «Menor coste estimado total…»; al cambiar a otro orden el texto desaparece. Verificado.
+- Repetida tras integrar `main` con los parches de Expo del PR #24 (04/12, `5d61a10`, Expo Go): la app abre sin errores, la búsqueda cercana con ubicación y «Recomendado» funcionan y «Ir» abre Google Maps. Verificado.
 - Comprobado sin hallazgos: `resolve_sort` (coste efectivo solo con litros y consumo), desempates por distancia e ID en los tres criterios, límite tras ordenar, `applied_sort` obligatorio en OpenAPI, orden por defecto del móvil, texto tomado de la respuesta (también la cacheada), sin dependencias ni datos personales en logs.
 - Criterios: D1 y D2 Verificados.
 - Veredicto: sin bloqueantes.
