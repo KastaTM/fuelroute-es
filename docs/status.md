@@ -19,8 +19,8 @@ Fase 5 — «Ir» con Google Maps, robustez de la búsqueda y cierre del flujo M
 | C: botón «Ir» (Google Maps) | `phase5/go-button` | [#21](https://github.com/KastaTM/fuelroute-es/pull/21) → `main` (`489d964`) | Verificado: fusionado con CI en success; revisión del `revisor` sin bloqueantes ([06-review.md](phases/06-review.md)); comprobación en el iPhone (abre la app de Google Maps con destino en la estación) |
 | Formato de números (petición del propietario, 30/11) | `phase5/number-format` | [#22](https://github.com/KastaTM/fuelroute-es/pull/22) → `main` (`24b8e7b`) | Verificado: fusionado con CI en success; revisión del `revisor` sin bloqueantes; comprobación en el iPhone |
 | D: orden «Recomendado» | `phase5/recommended-sort` | [#23](https://github.com/KastaTM/fuelroute-es/pull/23) → `main` (`a9e12ce`) | Verificado: fusionado con CI en success; revisión del `revisor` sin bloqueantes; comprobación en el iPhone |
-| E: aviso de ubicación aproximada (H3) | `phase5/approximate-location` | [#25](https://github.com/KastaTM/fuelroute-es/pull/25) | Revisión del `revisor` sin bloqueantes ([06-review.md](phases/06-review.md)); comprobación en el iPhone verificada el 04/12. Pendiente: merge del propietario |
-| F: smoke final e informe | `phase5/close` | — | Pendiente |
+| E: aviso de ubicación aproximada (H3) | `phase5/approximate-location` | [#25](https://github.com/KastaTM/fuelroute-es/pull/25) → `main` (`ba73447`) | Verificado: fusionado con CI en success; revisión del `revisor` sin bloqueantes; comprobación en el iPhone |
+| F: smoke final e informe | `phase5/close` | [#26](https://github.com/KastaTM/fuelroute-es/pull/26) | Smoke sobre `ba73447` verificado ([phase5-smoke.md](phase5-smoke.md)); informe en [06-report.md](phases/06-report.md). Pendiente: merge del propietario y cierre por el orquestador |
 
 ## FASE 4 (CERRADA)
 
@@ -34,6 +34,7 @@ Brief [05](phases/05-brief.md), informe [05-report.md](phases/05-report.md) y re
 | Smoke en iPhone 17 (iOS 27.2.1) sobre `ec1fe03` | Verificado: E1–E13 en PASS, E15 en PASS, E14 y el log registrados ([docs/phase4-smoke.md](phase4-smoke.md)) |
 | Versión de la app Expo Go | Verificado: 58.0.5 (admite SDK 58.0.0) |
 | Re-smoke parcial sobre `feae623` (2026-11-29) | Verificado: warm-up ~2,6 s (S1); S3 (E5–E7), S4 (~3 s tras 17 min sin actividad, 0 reintentos), S5 (E11–E12) y S6 (E13) en PASS; S2 no reproducible; S7 no ejecutado (test `homeManualAccess`) |
+| Smoke final de la fase 5 sobre `ba73447` (2026-12-04) | Verificado: E1–E13, G1, G2 y G4–G7 en PASS; G3 No ejecutado ([docs/phase5-smoke.md](phase5-smoke.md)) |
 
 ## DECISIONES RECIENTES
 
@@ -57,4 +58,4 @@ Brief [05](phases/05-brief.md), informe [05-report.md](phases/05-report.md) y re
 
 ## PRÓXIMA ACCIÓN
 
-Merge del PR #25 (E) por el propietario; después, plan del incremento F (smoke final e informe).
+Merge del PR de F por el propietario; después, el orquestador revisa [06-report.md](phases/06-report.md) y cierra la fase 5.
