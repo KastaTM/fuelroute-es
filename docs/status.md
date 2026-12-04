@@ -15,7 +15,7 @@ Fase 5b — Uso fuera de casa sin coste (Tailscale + EAS Update). Brief: [docs/p
 | Incremento | Rama | PR | Estado |
 |---|---|---|---|
 | A: decisiones (ADR-004) y Dependabot #17 y #20 | `chore/phase5b-decisions` | [#27](https://github.com/KastaTM/fuelroute-es/pull/27) → `main` (`cdcbe99`) | Verificado: A1, PR fusionado con CI en success ([run 47430425919](https://github.com/KastaTM/fuelroute-es/actions/runs/47430425919)). A2, Dependabot fusionados con autorización del propietario en cada PR: [#17](https://github.com/KastaTM/fuelroute-es/pull/17) → `c050221` (CI de `main` [run 47430870328](https://github.com/KastaTM/fuelroute-es/actions/runs/47430870328)) y [#20](https://github.com/KastaTM/fuelroute-es/pull/20) → `a9eb02a` (CI de `main` [run 47431123718](https://github.com/KastaTM/fuelroute-es/actions/runs/47431123718)), ambos en success |
-| B: backend como servicio del equipo de casa | `phase5b/home-server` | — | En curso. Servidor: este PC Windows, que no queda encendido 24/7; solo Tailscale, sin LAN (propietario, 04/12) |
+| B: backend como servicio del equipo de casa | `phase5b/home-server` | [#28](https://github.com/KastaTM/fuelroute-es/pull/28) | En curso. Servidor: este PC Windows, que no queda encendido 24/7; solo Tailscale, sin LAN (propietario, 04/12). Revisión del `revisor` sin bloqueantes ([07-review.md](phases/07-review.md)). B1–B3 Pendientes: Tailscale aún no está instalado |
 | C: la app sin Metro (EAS Update) | `phase5b/eas-update` | — | Pendiente |
 | D: ventana de datos antiguos según la cadencia de MITECO | `phase5b/stale-window` | — | Pendiente (depende de B) |
 | E: smoke fuera de casa, runbook e informe | `phase5b/close` | — | Pendiente |

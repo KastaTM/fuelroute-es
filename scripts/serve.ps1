@@ -49,13 +49,19 @@ function Get-UvPath {
 }
 
 function Write-SupervisorLog([string]$Message) {
-    $logFile = Join-Path $LogDir 'supervisor.log'
-    if ((Test-Path $logFile) -and ((Get-Item $logFile).Length -gt $supervisorLogMaxBytes)) {
-        Move-Item -Force $logFile "$logFile.1"
-    }
     $line = '{0} {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Message
-    Add-Content -Path $logFile -Value $line -Encoding UTF8
     Write-Host $line
+    # A missing folder or a locked file must never stop the supervisor.
+    try {
+        New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
+        $logFile = Join-Path $LogDir 'supervisor.log'
+        if ((Test-Path $logFile) -and ((Get-Item $logFile).Length -gt $supervisorLogMaxBytes)) {
+            Move-Item -Force $logFile "$logFile.1"
+        }
+        Add-Content -Path $logFile -Value $line -Encoding UTF8
+    } catch {
+        Write-Host ('could not write supervisor.log: {0}' -f $_.Exception.GetType().Name)
+    }
 }
 
 function Invoke-Backend([string]$Uv) {

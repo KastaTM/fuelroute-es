@@ -4,6 +4,7 @@ import logging
 import logging.config
 import logging.handlers
 import subprocess
+import sys
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -15,6 +16,7 @@ from fuelroute import server
 from fuelroute.server import (
     DEFAULT_PORT,
     EXIT_TAILSCALE_UNAVAILABLE,
+    RedactingFormatter,
     RedactIpFilter,
     TailscaleUnavailableError,
     build_log_config,
@@ -111,6 +113,7 @@ def test_find_tailscale_falls_back_to_the_windows_install(tmp_path: Path) -> Non
         (f"client {LAN_IP} connected", "client <ip> connected"),
         ("peer fd7a:115c:a1e0::1 connected", "peer <ip> connected"),
         ("http://[fd7a:115c:a1e0:ab12::3]:8000", "http://[<ip>]:8000"),
+        (f"connected to {TAILSCALE_IP}.", "connected to <ip>."),
     ],
 )
 def test_redact_ips_hides_addresses(text: str, expected: str) -> None:
@@ -126,6 +129,7 @@ def test_redact_ips_hides_addresses(text: str, expected: str) -> None:
         "cache stale age 12:30:45",
         "download_ms=2000 parse_ms=661 stations=11544",
         "fastapi 0.165.0",
+        "release 1.2.3.4.5",
     ],
 )
 def test_redact_ips_keeps_text_without_addresses(text: str) -> None:
@@ -158,6 +162,21 @@ def test_log_config_redacts_both_handlers_and_bounds_the_file(tmp_path: Path) ->
     )
     for name in ("uvicorn", "uvicorn.access", "fuelroute"):
         assert config["loggers"][name]["handlers"] == ["console", "file"]
+    assert config["root"]["handlers"] == ["console", "file"]
+    assert all(f["()"] is RedactingFormatter for f in config["formatters"].values())
+
+
+def test_formatter_redacts_tracebacks() -> None:
+    formatter = RedactingFormatter("%(message)s")
+    try:
+        raise OSError(f"bind {TAILSCALE_IP}")
+    except OSError:
+        record = logging.LogRecord(
+            "asyncio", logging.ERROR, __file__, 1, "fail", None, sys.exc_info()
+        )
+    output = formatter.format(record)
+    assert "OSError: bind <ip>" in output
+    assert TAILSCALE_IP not in output
 
 
 def test_rotating_file_handler_writes_redacted_lines(tmp_path: Path) -> None:

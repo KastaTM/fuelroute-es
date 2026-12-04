@@ -32,7 +32,7 @@ LOG_BACKUP_COUNT = 3
 EXIT_TAILSCALE_UNAVAILABLE = 3
 
 REDACTED = "<ip>"
-_IPV4_CANDIDATE = re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])")
+_IPV4_CANDIDATE = re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?!\w|\.\d)")
 _IPV6_CANDIDATE = re.compile(r"(?<![\w:])[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7}")
 
 logger = logging.getLogger("fuelroute.server")
@@ -70,6 +70,13 @@ class RedactIpFilter(logging.Filter):
         # uvicorn's coloured formatter would rebuild the message from this.
         record.__dict__.pop("color_message", None)
         return True
+
+
+class RedactingFormatter(logging.Formatter):
+    """Redact the whole formatted output, tracebacks and stack info included."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        return redact_ips(super().format(record))
 
 
 def find_tailscale(
@@ -143,15 +150,25 @@ def default_log_dir(environ: dict[str, str] | None = None) -> Path:
 
 
 def build_log_config(log_file: Path) -> dict[str, Any]:
-    """Console + rotating file, both redacted, for uvicorn and fuelroute."""
+    """Console + rotating file, both redacted, for every logger.
+
+    uvicorn and fuelroute log INFO; any other logger (asyncio, httpx...)
+    reaches the same handlers through the root logger at WARNING.
+    """
     handler_names = ["console", "file"]
     return {
         "version": 1,
         "disable_existing_loggers": False,
         "filters": {"redact_ip": {"()": RedactIpFilter}},
         "formatters": {
-            "console": {"format": "%(levelname)s:     [%(name)s] %(message)s"},
-            "file": {"format": "%(asctime)s %(levelname)s [%(name)s] %(message)s"},
+            "console": {
+                "()": RedactingFormatter,
+                "fmt": "%(levelname)s:     [%(name)s] %(message)s",
+            },
+            "file": {
+                "()": RedactingFormatter,
+                "fmt": "%(asctime)s %(levelname)s [%(name)s] %(message)s",
+            },
         },
         "handlers": {
             "console": {
@@ -174,6 +191,7 @@ def build_log_config(log_file: Path) -> dict[str, Any]:
             name: {"handlers": handler_names, "level": "INFO", "propagate": False}
             for name in ("uvicorn", "uvicorn.access", "fuelroute")
         },
+        "root": {"handlers": handler_names, "level": "WARNING"},
     }
 
 

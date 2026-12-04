@@ -175,7 +175,7 @@ Los logs están en `%LOCALAPPDATA%\FuelRouteES\logs`, fuera del repositorio:
 - `server.log`: backend y uvicorn, rotado a 1 MB con 3 copias, unos 4 MB como máximo.
 - `supervisor.log`: arranques y reinicios. Pasa a `.1` al superar 1 MB.
 
-No contienen coordenadas ni IP. Para borrarlos, elimina la carpeta. Para ver el final:
+No contienen coordenadas. Cualquier IP queda tapada como `<ip>`, también en los errores con traza y en los avisos de otras librerías. Para borrarlos, elimina la carpeta. Para ver el final:
 
 ```powershell
 Get-Content "$env:LOCALAPPDATA\FuelRouteES\logs\server.log" -Tail 30

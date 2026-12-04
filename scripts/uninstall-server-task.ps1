@@ -35,7 +35,8 @@ if ($task -and $PSCmdlet.ShouldProcess($taskName, 'Detener y eliminar la tarea p
 
 $leftovers = @(Get-CimInstance Win32_Process |
     Where-Object {
-        $_.ProcessId -ne $PID -and $_.CommandLine -and
+        $_.ProcessId -ne $PID -and
+        $_.Name -in @('powershell.exe', 'python.exe', 'uv.exe') -and $_.CommandLine -and
         $_.CommandLine -match '-m fuelroute\.server|serve\.ps1"? -Supervise'
     })
 foreach ($process in $leftovers) {
