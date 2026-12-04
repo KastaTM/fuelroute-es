@@ -18,8 +18,8 @@ Fase 5 — «Ir» con Google Maps, robustez de la búsqueda y cierre del flujo M
 | B: caché *stale-while-revalidate* y errores rápidos (H1 residual, H2, R16) | `phase5/cache-latency` | [#19](https://github.com/KastaTM/fuelroute-es/pull/19) → `main` (`d989d0b`) | Verificado: fusionado con CI en success; revisión del `revisor` sin bloqueantes ([06-review.md](phases/06-review.md)); R16 diagnosticado en el iPhone |
 | C: botón «Ir» (Google Maps) | `phase5/go-button` | [#21](https://github.com/KastaTM/fuelroute-es/pull/21) → `main` (`489d964`) | Verificado: fusionado con CI en success; revisión del `revisor` sin bloqueantes ([06-review.md](phases/06-review.md)); comprobación en el iPhone (abre la app de Google Maps con destino en la estación) |
 | Formato de números (petición del propietario, 30/11) | `phase5/number-format` | [#22](https://github.com/KastaTM/fuelroute-es/pull/22) → `main` (`24b8e7b`) | Verificado: fusionado con CI en success; revisión del `revisor` sin bloqueantes; comprobación en el iPhone |
-| D: orden «Recomendado» | `phase5/recommended-sort` | [#23](https://github.com/KastaTM/fuelroute-es/pull/23) | Revisión del `revisor` sin bloqueantes ([06-review.md](phases/06-review.md)); comprobación en el iPhone verificada el 04/12. Pendiente: merge del propietario |
-| E: aviso de ubicación aproximada (H3) | `phase5/approximate-location` | — | Pendiente |
+| D: orden «Recomendado» | `phase5/recommended-sort` | [#23](https://github.com/KastaTM/fuelroute-es/pull/23) → `main` (`a9e12ce`) | Verificado: fusionado con CI en success; revisión del `revisor` sin bloqueantes; comprobación en el iPhone |
+| E: aviso de ubicación aproximada (H3) | `phase5/approximate-location` | (borrador) | Pendiente: revisión del `revisor` y comprobación en el iPhone |
 | F: smoke final e informe | `phase5/close` | — | Pendiente |
 
 ## FASE 4 (CERRADA)
@@ -57,4 +57,4 @@ Brief [05](phases/05-brief.md), informe [05-report.md](phases/05-report.md) y re
 
 ## PRÓXIMA ACCIÓN
 
-Merge del PR #23 (D) por el propietario; después, plan del incremento E.
+Completar el PR de E: revisión del `revisor` y comprobación en el iPhone.
