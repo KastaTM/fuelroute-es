@@ -73,3 +73,22 @@ Petición del propietario del 30/11, fuera de los incrementos del brief.
 | R1 | Nota | El texto para `applied_sort=distance` es inalcanzable con «Recomendado» | Confirmado; lo exige el tipo `Record<AppliedSort, string>` | Sin cambios |
 | R2 | Nota | El texto explicativo también se muestra con resultados vacíos | Confirmado; es coherente con tomarlo de la respuesta | Sin cambios |
 | R3 | Nota | Un backend sin `applied_sort` se rechaza como error de payload | Confirmado; móvil y backend se despliegan juntos | Limitación aceptable |
+
+## Incremento E — [PR #25](https://github.com/KastaTM/fuelroute-es/pull/25) (`phase5/approximate-location`)
+
+- Revisado: `3f80eb5`, con el modelo `sonnet` (brief §10).
+- Ejecutado por el revisor: `scripts/check.ps1 -Only mobile`, VERIFICADO; `gh pr checks 25` (en curso al revisar; terminó en success en los tres jobs); lectura del diff; grep de `console.` y `accuracy` en `mobile/src`.
+- No ejecutado por el revisor: comprobación en el iPhone.
+- Comprobación en el iPhone del propietario (04/12, `3f80eb5`, Expo Go): con «Ubicación precisa» desactivada, Resultados muestra el aviso y la búsqueda funciona; con ella activada, no hay aviso. Verificado.
+- Comprobado sin hallazgos: la precisión se reduce a un booleano dentro de `acquireCurrentLocation`; la marca vive en la sesión en memoria y la consulta al backend no cambia (test); sin logs ni persistencia; 1000 m exactos no avisa; `null`, NaN e Infinity no avisan salvo permiso reducido; permiso denegado sigue en `denied`; sin cambios de dependencias ni de backend.
+- Criterio: E1 Verificado.
+- Veredicto: sin bloqueantes.
+
+| ID | Clasificación | Hallazgo | Verificación del ejecutor | Estado |
+|---|---|---|---|---|
+| R1 | Nota | `mobile/tsconfig.json` modificado en local sin commit | Confirmado; lo reescribe `expo start` en cada arranque (README) | Fuera del PR; no se versiona |
+| R2 | Nota | CI de `3f80eb5` en curso al revisar | La CI terminó en success | Resuelto |
+| R3 | Nota | `accuracyMeters` no sale de `acquireCurrentLocation` | Confirmado | Sin cambios |
+| R4 | Nota | Caso de test con permiso denegado y `reduced` → `approximate: true` en el gateway | Confirmado; `acquireCurrentLocation` devuelve `denied` antes | Sin cambios |
+
+El revisor indicó que faltaba un test de Infinity para la precisión: sí existe (`Number.POSITIVE_INFINITY` en la tabla de `currentLocation.test.ts`).
