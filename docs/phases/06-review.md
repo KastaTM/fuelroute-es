@@ -56,3 +56,19 @@ Petición del propietario del 30/11, fuera de los incrementos del brief.
 | R2 | Nota | Números ≥ 1e21 quedan en notación exponencial | Confirmado; irrelevante para km, litros y euros | Sin cambios |
 | R3 | Nota | Faltaban tests de acarreo en `formatEuros` y `formatPricePerLiter` | Confirmado | Añadidos (`9.999` → `10,00`; `1.9996` → `2,000`) |
 | R4 | Nota | La CI del último SHA estaba en curso | La CI de `98e09c9` terminó en success | Resuelto |
+
+## Incremento D — [PR #23](https://github.com/KastaTM/fuelroute-es/pull/23) (`phase5/recommended-sort`)
+
+- Revisado: `85044b7`, con el modelo `sonnet` (brief §10).
+- Ejecutado por el revisor: `scripts/check.ps1` completo, VERIFICADO (13 pasos); `gh pr checks 23`, backend, mobile y security en pass; lectura completa del diff; grep de `distance` como orden por defecto en `mobile/src` (sin restos).
+- No ejecutado por el revisor: comprobación en el iPhone.
+- Comprobación en el iPhone del propietario (04/12, `85044b7`, Expo Go): «Recomendado» sale primero y seleccionado; sin litros ordena por precio y muestra «Más barata por litro…»; con litros muestra «Menor coste estimado total…»; al cambiar a otro orden el texto desaparece. Verificado.
+- Comprobado sin hallazgos: `resolve_sort` (coste efectivo solo con litros y consumo), desempates por distancia e ID en los tres criterios, límite tras ordenar, `applied_sort` obligatorio en OpenAPI, orden por defecto del móvil, texto tomado de la respuesta (también la cacheada), sin dependencias ni datos personales en logs.
+- Criterios: D1 y D2 Verificados.
+- Veredicto: sin bloqueantes.
+
+| ID | Clasificación | Hallazgo | Verificación del ejecutor | Estado |
+|---|---|---|---|---|
+| R1 | Nota | El texto para `applied_sort=distance` es inalcanzable con «Recomendado» | Confirmado; lo exige el tipo `Record<AppliedSort, string>` | Sin cambios |
+| R2 | Nota | El texto explicativo también se muestra con resultados vacíos | Confirmado; es coherente con tomarlo de la respuesta | Sin cambios |
+| R3 | Nota | Un backend sin `applied_sort` se rechaza como error de payload | Confirmado; móvil y backend se despliegan juntos | Limitación aceptable |
