@@ -20,7 +20,7 @@ Fase 5 — «Ir» con Google Maps, robustez de la búsqueda y cierre del flujo M
 | Formato de números (petición del propietario, 30/11) | `phase5/number-format` | [#22](https://github.com/KastaTM/fuelroute-es/pull/22) → `main` (`24b8e7b`) | Verificado: fusionado con CI en success; revisión del `revisor` sin bloqueantes; comprobación en el iPhone |
 | D: orden «Recomendado» | `phase5/recommended-sort` | [#23](https://github.com/KastaTM/fuelroute-es/pull/23) → `main` (`a9e12ce`) | Verificado: fusionado con CI en success; revisión del `revisor` sin bloqueantes; comprobación en el iPhone |
 | E: aviso de ubicación aproximada (H3) | `phase5/approximate-location` | [#25](https://github.com/KastaTM/fuelroute-es/pull/25) → `main` (`ba73447`) | Verificado: fusionado con CI en success; revisión del `revisor` sin bloqueantes; comprobación en el iPhone |
-| F: smoke final e informe | `phase5/close` | (borrador) | Smoke sobre `ba73447` verificado ([phase5-smoke.md](phase5-smoke.md)); informe en [06-report.md](phases/06-report.md). Pendiente: merge del propietario y cierre por el orquestador |
+| F: smoke final e informe | `phase5/close` | [#26](https://github.com/KastaTM/fuelroute-es/pull/26) | Smoke sobre `ba73447` verificado ([phase5-smoke.md](phase5-smoke.md)); informe en [06-report.md](phases/06-report.md). Pendiente: merge del propietario y cierre por el orquestador |
 
 ## FASE 4 (CERRADA)
 
