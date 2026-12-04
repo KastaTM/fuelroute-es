@@ -21,6 +21,6 @@ Evidencia de cada fase o incremento de FuelRoute ES, versionada junto al código
 |---|---|---|---|---|
 | 05 | 4 — MVP móvil, cierre (iOS) + flujo de agentes v2 | [05-brief.md](05-brief.md) | [05-report.md](05-report.md) | [05-review.md](05-review.md) |
 | 06 | 5 — «Ir» con Google Maps, robustez de la búsqueda y cierre del flujo MVP en iPhone | [06-brief.md](06-brief.md) | [06-report.md](06-report.md) | [06-review.md](06-review.md) |
-| 07 | 5b — Uso fuera de casa sin coste (Tailscale + EAS Update) | [07-brief.md](07-brief.md) | Pendiente | Pendiente |
+| 07 | 5b — Uso fuera de casa sin coste (Tailscale + EAS Update) | [07-brief.md](07-brief.md) | Pendiente | [07-review.md](07-review.md) |
 
 Los briefs de las fases 0 a 3 no se versionaron: se gestionaron en el chat orquestador anterior. Su resultado está en los PR #1 a #3 y en `PROJECT_CONTEXT.md`.
