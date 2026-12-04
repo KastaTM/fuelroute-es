@@ -14,8 +14,8 @@ Fase 5b — Uso fuera de casa sin coste (Tailscale + EAS Update). Brief: [docs/p
 
 | Incremento | Rama | PR | Estado |
 |---|---|---|---|
-| A: decisiones (ADR-004) y Dependabot #17 y #20 | `chore/phase5b-decisions` | [#27](https://github.com/KastaTM/fuelroute-es/pull/27) | En curso: ADR-004, ADR-002 y `PROJECT_CONTEXT.md` en el PR; propuesta sobre [#17](https://github.com/KastaTM/fuelroute-es/pull/17) y [#20](https://github.com/KastaTM/fuelroute-es/pull/20) pendiente de decisión del propietario |
-| B: backend como servicio del equipo de casa | `phase5b/home-server` | — | Pendiente: hay que preguntar al propietario qué equipo hará de servidor |
+| A: decisiones (ADR-004) y Dependabot #17 y #20 | `chore/phase5b-decisions` | [#27](https://github.com/KastaTM/fuelroute-es/pull/27) → `main` (`cdcbe99`) | Verificado: A1, PR fusionado con CI en success ([run 47430425919](https://github.com/KastaTM/fuelroute-es/actions/runs/47430425919)). A2, Dependabot fusionados con autorización del propietario en cada PR: [#17](https://github.com/KastaTM/fuelroute-es/pull/17) → `c050221` (CI de `main` [run 47430870328](https://github.com/KastaTM/fuelroute-es/actions/runs/47430870328)) y [#20](https://github.com/KastaTM/fuelroute-es/pull/20) → `a9eb02a` (CI de `main` [run 47431123718](https://github.com/KastaTM/fuelroute-es/actions/runs/47431123718)), ambos en success |
+| B: backend como servicio del equipo de casa | `phase5b/home-server` | — | En curso. Servidor: este PC Windows, que no queda encendido 24/7; solo Tailscale, sin LAN (propietario, 04/12) |
 | C: la app sin Metro (EAS Update) | `phase5b/eas-update` | — | Pendiente |
 | D: ventana de datos antiguos según la cadencia de MITECO | `phase5b/stale-window` | — | Pendiente (depende de B) |
 | E: smoke fuera de casa, runbook e informe | `phase5b/close` | — | Pendiente |
@@ -52,6 +52,8 @@ Brief [05](phases/05-brief.md), informe [05-report.md](phases/05-report.md) y re
 
 ## DECISIONES RECIENTES
 
+- 2026-12-04: el servidor de la fase 5b es este PC Windows (quizá una Raspberry Pi en el futuro, fuera de este brief); no queda encendido 24/7 y el backend escucha solo en Tailscale. El arranque automático es al iniciar sesión en Windows.
+
 - 2026-11-29 (documentada el 04/12 en la fase 5b): uso exclusivamente personal y coste 0 €, sin App Store; la app se carga en Expo Go desde EAS Update y el backend corre en un equipo de casa accesible por Tailscale ([ADR-004](decisions/004-uso-fuera-de-casa.md)).
 
 - 2026-11-28: iOS es la plataforma prioritaria ([ADR-002](decisions/002-ios-plataforma-prioritaria.md)).
@@ -75,4 +77,4 @@ Brief [05](phases/05-brief.md), informe [05-report.md](phases/05-report.md) y re
 
 ## PRÓXIMA ACCIÓN
 
-Incremento A de la fase 5b: decisión del propietario sobre #17 y #20 y merge del PR de A. Después, plan del incremento B (antes, el propietario indica qué equipo hará de servidor).
+Incremento B de la fase 5b: el propietario instala Tailscale en el PC y en el iPhone; después, pruebas B1–B3 y revisión del `revisor`.
