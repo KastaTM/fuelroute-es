@@ -37,7 +37,11 @@ export function LocationPreparation({
 }: {
   gateway?: LocationGateway;
   enabled?: boolean;
-  onReady?: (coordinates: Coordinates, preparation: NearbyPreparation) => void;
+  onReady?: (
+    coordinates: Coordinates,
+    preparation: NearbyPreparation,
+    approximate: boolean,
+  ) => void;
   onManualSearch?: () => void;
 }) {
   const [rangeKm, setRangeKm] = useState('');
@@ -90,7 +94,7 @@ export function LocationPreparation({
         const preparation = preparationRef.current;
         if (preparation && onReady) {
           setState({ status: 'idle' });
-          onReady(outcome.coordinates, preparation);
+          onReady(outcome.coordinates, preparation, outcome.approximate);
         } else {
           setState({ status: 'success' });
         }

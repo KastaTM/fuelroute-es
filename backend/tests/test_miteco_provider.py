@@ -1,6 +1,7 @@
 """Offline provider contract tests using httpx.MockTransport only."""
 
 import json
+import logging
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, cast
@@ -126,6 +127,44 @@ def test_filtered_stations_use_requested_product_and_path() -> None:
         batch = provider.get_stations_for_municipality_product("8110", product).value
     assert isinstance(batch, StationBatch)
     assert batch.stations[0].prices == (FuelPrice(product, Decimal("1.698")),)
+
+
+def test_fetch_log_has_timings_but_no_path_or_ids(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    payload = fixture("miteco_ceuta_product.json")["response"]
+    product = FuelProduct("1", "Gasolina 95 E5", "G95E5")
+    transport = httpx.MockTransport(lambda _: response(payload))
+    with (
+        httpx.Client(transport=transport) as client,
+        caplog.at_level(logging.INFO, logger="fuelroute.providers.miteco"),
+    ):
+        MitecoFuelPriceProvider(client).get_stations_for_municipality_product(
+            "8110", product
+        )
+    [record] = caplog.records
+    message = record.getMessage()
+    assert message.startswith(
+        "miteco fetch operation=stations_municipality_product bytes="
+    )
+    for field in ("download_ms=", "decode_ms=", "parse_ms=", "items="):
+        assert field in message
+    assert "8110" not in message
+    assert "Filtro" not in message
+    assert BASE_URL not in message
+
+
+def test_configure_logging_shows_info_lines_once() -> None:
+    from app import _FuelRouteLogHandler, configure_logging
+
+    configure_logging()
+    configure_logging()
+    package_logger = logging.getLogger("fuelroute")
+    handlers = [
+        h for h in package_logger.handlers if isinstance(h, _FuelRouteLogHandler)
+    ]
+    assert len(handlers) == 1
+    assert package_logger.isEnabledFor(logging.INFO)
 
 
 def test_valid_empty_result_is_not_an_error() -> None:

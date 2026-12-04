@@ -8,12 +8,18 @@ import {
   type ReactNode,
 } from 'react';
 
-import type { Freshness, ListResponse, NearbyStation } from '../api/dto';
+import type {
+  Freshness,
+  NearbyStation,
+  NearbyStationsResponse,
+} from '../api/dto';
 import type { NearbySearchQuery, NearbySort } from '../domain/nearbyQuery';
 
 export interface NearbySearchSession {
   id: number;
   query: NearbySearchQuery;
+  // Only shown to the user; never sent to the backend.
+  approximateLocation: boolean;
 }
 
 interface NearbySearchContextValue {
@@ -22,20 +28,20 @@ interface NearbySearchContextValue {
   results: {
     sessionId: number;
     sortBy: NearbySort;
-    response: ListResponse<NearbyStation>;
+    response: NearbyStationsResponse;
   } | null;
   selectedResult: {
     sessionId: number;
     item: NearbyStation;
     freshness: Freshness;
   } | null;
-  beginSearch(query: NearbySearchQuery): void;
+  beginSearch(query: NearbySearchQuery, approximateLocation?: boolean): void;
   clearSearch(id: number): void;
   chooseSort(id: number, sortBy: NearbySort): void;
   storeResults(
     id: number,
     sortBy: NearbySort,
-    response: ListResponse<NearbyStation>,
+    response: NearbyStationsResponse,
   ): void;
   selectResult(id: number, item: NearbyStation, freshness: Freshness): void;
 }
@@ -52,26 +58,33 @@ export function NearbySearchProvider({ children }: { children: ReactNode }) {
     selectedResult: NearbySearchContextValue['selectedResult'];
   }>({
     session: null,
-    sortBy: 'distance',
+    sortBy: 'recommended',
     results: null,
     selectedResult: null,
   });
   const nextId = useRef(0);
-  const beginSearch = useCallback((query: NearbySearchQuery) => {
-    nextId.current += 1;
-    setFlow({
-      session: { id: nextId.current, query: { ...query } },
-      sortBy: 'distance',
-      results: null,
-      selectedResult: null,
-    });
-  }, []);
+  const beginSearch = useCallback(
+    (query: NearbySearchQuery, approximateLocation = false) => {
+      nextId.current += 1;
+      setFlow({
+        session: {
+          id: nextId.current,
+          query: { ...query },
+          approximateLocation,
+        },
+        sortBy: 'recommended',
+        results: null,
+        selectedResult: null,
+      });
+    },
+    [],
+  );
   const clearSearch = useCallback((id: number) => {
     setFlow((current) =>
       current.session?.id === id
         ? {
             session: null,
-            sortBy: 'distance',
+            sortBy: 'recommended',
             results: null,
             selectedResult: null,
           }
@@ -86,7 +99,7 @@ export function NearbySearchProvider({ children }: { children: ReactNode }) {
     );
   }, []);
   const storeResults = useCallback(
-    (id: number, sortBy: NearbySort, response: ListResponse<NearbyStation>) => {
+    (id: number, sortBy: NearbySort, response: NearbyStationsResponse) => {
       setFlow((current) =>
         current.session?.id === id && current.sortBy === sortBy
           ? { ...current, results: { sessionId: id, sortBy, response } }

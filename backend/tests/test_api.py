@@ -373,6 +373,7 @@ def test_nearby_exact_normalized_json_and_textual_fuel() -> None:
             "state": "miss",
             "is_stale": False,
         },
+        "applied_sort": "distance",
     }
     assert fake.station_calls == 1
     for forbidden in ("IDEESS", "PrecioProducto", "ListaEESSPrecio", "private"):
@@ -437,6 +438,7 @@ def test_nearby_limit_after_distance_order_and_empty_success() -> None:
             "state": "miss",
             "is_stale": False,
         },
+        "applied_sort": "distance",
     }
 
 
@@ -581,6 +583,66 @@ def test_http_limit_is_after_economic_rank_over_full_radius(sort_by: str) -> Non
     assert fake.station_calls == 1
     assert fake.product_calls == 1
     assert response.json()["items"][0]["price"]["product"]["id"] == "01"
+
+
+def _recommended_fake() -> CatalogFake:
+    fake = _nearby_fake()
+    selected = fake.products[1]
+    fake.station_batch = StationBatch(
+        (
+            _station("expensive-near", 0.009, FuelPrice(selected, Decimal("1.50"))),
+            _station("cheap-far", 1.0, FuelPrice(selected, Decimal("1.40"))),
+            _station("best", 0.18, FuelPrice(selected, Decimal("1.45"))),
+        ),
+        fake.station_batch.source,
+    )
+    return fake
+
+
+@pytest.mark.parametrize(
+    ("extra", "expected_ids", "applied"),
+    [
+        (
+            {"liters": "40", "consumption_l_100km": "6"},
+            ["best", "expensive-near", "cheap-far"],
+            "effective_cost",
+        ),
+        (
+            {"consumption_l_100km": "6"},
+            ["cheap-far", "best", "expensive-near"],
+            "price",
+        ),
+        ({}, ["cheap-far", "best", "expensive-near"], "price"),
+    ],
+)
+def test_http_recommended_sort_reports_applied_criterion(
+    extra: dict[str, str], expected_ids: list[str], applied: str
+) -> None:
+    fake = _recommended_fake()
+    params = {**NEARBY_PARAMS, "radius_km": "200", "sort_by": "recommended", **extra}
+    with _client(fake) as client:
+        response = client.get("/stations/nearby", params=params)
+    assert response.status_code == 200
+    body = response.json()
+    assert [item["station"]["id"] for item in body["items"]] == expected_ids
+    assert body["applied_sort"] == applied
+    assert fake.station_calls == 1
+
+
+@pytest.mark.parametrize("sort_by", ["distance", "price", "effective_cost"])
+def test_http_explicit_sort_reports_itself_as_applied(sort_by: str) -> None:
+    fake = _recommended_fake()
+    params = {
+        **NEARBY_PARAMS,
+        "radius_km": "200",
+        "sort_by": sort_by,
+        "liters": "40",
+        "consumption_l_100km": "6",
+    }
+    with _client(fake) as client:
+        response = client.get("/stations/nearby", params=params)
+    assert response.status_code == 200
+    assert response.json()["applied_sort"] == sort_by
 
 
 def test_http_autonomy_default_custom_and_not_reachable_remains() -> None:
@@ -824,6 +886,15 @@ def test_http_openapi_documents_personalization_policy() -> None:
         assert phrase in description
     parameters = {item["name"]: item for item in operation["parameters"]}
     assert parameters["sort_by"]["schema"]["default"] == "distance"
+    sort_schema = parameters["sort_by"]["schema"]
+    sort_enum = (
+        schema["components"]["schemas"][sort_schema["$ref"].rsplit("/", 1)[-1]]["enum"]
+        if "$ref" in sort_schema
+        else sort_schema["enum"]
+    )
+    assert "recommended" in sort_enum
+    response_fields = schema["components"]["schemas"]["NearbyStationsResponse"]
+    assert "applied_sort" in response_fields["required"]
     assert parameters["safety_reserve_percent"]["schema"]["default"] == 20.0
     for name in (
         "autonomy_km",

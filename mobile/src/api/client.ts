@@ -3,7 +3,7 @@ import {
   type ListResponse,
   type ManualStation,
   type Municipality,
-  type NearbyStation,
+  type NearbyStationsResponse,
   type Province,
   parseFuels,
   parseMunicipalities,
@@ -11,6 +11,7 @@ import {
   parseNearbyStations,
   parseProvinces,
 } from './dto';
+import { ApiNetworkError, ApiTimeoutError } from './errors';
 import { requestJson, type RequestOptions } from './http';
 
 export interface NearbyParams {
@@ -23,7 +24,7 @@ export interface NearbyParams {
   safety_reserve_percent?: number;
   consumption_l_100km?: number;
   liters?: number;
-  sort_by?: 'distance' | 'price' | 'effective_cost';
+  sort_by?: 'recommended' | 'distance' | 'price' | 'effective_cost';
 }
 
 export function getFuels(
@@ -54,10 +55,36 @@ export function getMunicipalities(
 // default 10 s timeout. A caller-provided timeoutMs still takes precedence.
 export const NEARBY_TIMEOUT_MS = 30000;
 
-export function getNearbyStations(
+// Short probe before a search (H2/R16). A stopped backend behind the Windows
+// firewall never answers (packets are dropped, no reset), so without it the
+// app waited for the full search timeout and showed the "too slow" message.
+export const HEALTH_TIMEOUT_MS = 3000;
+
+export async function ensureBackendReachable(
+  options?: RequestOptions,
+): Promise<void> {
+  try {
+    await requestJson(
+      '/health',
+      () => undefined,
+      {},
+      {
+        ...options,
+        timeoutMs: HEALTH_TIMEOUT_MS,
+      },
+    );
+  } catch (error) {
+    // No answer to /health in time means the backend cannot be reached.
+    if (error instanceof ApiTimeoutError) throw new ApiNetworkError();
+    throw error;
+  }
+}
+
+export async function getNearbyStations(
   params: NearbyParams,
   options?: RequestOptions,
-): Promise<ListResponse<NearbyStation>> {
+): Promise<NearbyStationsResponse> {
+  await ensureBackendReachable(options);
   return requestJson(
     '/stations/nearby',
     parseNearbyStations,
@@ -66,10 +93,11 @@ export function getNearbyStations(
   );
 }
 
-export function searchStationsByMunicipality(
+export async function searchStationsByMunicipality(
   params: { municipalityId: string; fuelId: string },
   options?: RequestOptions,
 ): Promise<ListResponse<ManualStation>> {
+  await ensureBackendReachable(options);
   return requestJson(
     '/stations/search',
     parseManualStations,

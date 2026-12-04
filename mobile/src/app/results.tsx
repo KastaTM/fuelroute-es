@@ -4,11 +4,17 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getNearbyStations } from '../api/client';
-import type { ListResponse, NearbyStation } from '../api/dto';
+import type {
+  AppliedSort,
+  NearbyStation,
+  NearbyStationsResponse,
+} from '../api/dto';
 import { toNearbyUserMessage } from '../api/nearbyUserMessage';
 import { ActionButton } from '../components/ActionButton';
+import { GoButton } from '../components/GoButton';
 import { NearbyMetrics } from '../components/NearbyMetrics';
 import type { NearbySort } from '../domain/nearbyQuery';
+import { formatPricePerLiter, formatQuantity } from '../format/numbers';
 import { useNearbySearch } from '../state/NearbySearchContext';
 
 type ResultsState =
@@ -17,15 +23,27 @@ type ResultsState =
   | {
       status: 'success' | 'empty';
       key: string;
-      response: ListResponse<NearbyStation>;
+      response: NearbyStationsResponse;
     }
   | { status: 'error'; key: string; message: string };
 
 const sortChoices: { value: NearbySort; label: string }[] = [
+  { value: 'recommended', label: 'Recomendado' },
   { value: 'distance', label: 'Distancia' },
   { value: 'price', label: 'Precio' },
   { value: 'effective_cost', label: 'Coste efectivo' },
 ];
+
+const APPROXIMATE_LOCATION_WARNING =
+  'Tu ubicación es aproximada: las distancias pueden variar varios km.';
+
+const RECOMMENDED_EXPLANATION: Record<AppliedSort, string> = {
+  effective_cost:
+    'Menor coste estimado total, incluido el desplazamiento en línea recta.',
+  price:
+    'Más barata por litro: indica los litros a repostar para tener en cuenta el desplazamiento.',
+  distance: 'Más cercana en línea recta.',
+};
 
 function StationCard({
   item,
@@ -38,8 +56,8 @@ function StationCard({
   return (
     <View style={styles.card}>
       <Text style={styles.brand}>{station.brand ?? 'Estación'}</Text>
-      <Text>Precio: {item.price.price_eur_l} €/L</Text>
-      <Text>{item.distance_km} km en línea recta</Text>
+      <Text>Precio: {formatPricePerLiter(item.price.price_eur_l)} €/L</Text>
+      <Text>{formatQuantity(item.distance_km)} km en línea recta</Text>
       {station.address ? <Text>Dirección: {station.address}</Text> : null}
       {station.schedule ? <Text>Horario: {station.schedule}</Text> : null}
       <NearbyMetrics item={item} />
@@ -48,6 +66,7 @@ function StationCard({
         accessibilityLabel={`Ver ${station.brand ?? 'Estación'}`}
         onPress={onView}
       />
+      <GoButton station={station} name={station.brand ?? 'Estación'} />
     </View>
   );
 }
@@ -181,6 +200,11 @@ export default function ResultsScreen() {
               Resultados cercanos
             </Text>
             <ActionButton label="Volver a Inicio" onPress={goBack} />
+            {session?.approximateLocation ? (
+              <Text accessibilityRole="alert" style={styles.approximate}>
+                {APPROXIMATE_LOCATION_WARNING}
+              </Text>
+            ) : null}
             {session ? (
               <View style={styles.sortSection}>
                 <Text style={styles.sectionTitle}>Ordenar por</Text>
@@ -209,9 +233,20 @@ export default function ResultsScreen() {
                       </Pressable>
                     ))}
                 </View>
+                {sortBy === 'recommended' &&
+                (visibleState.status === 'success' ||
+                  visibleState.status === 'empty') ? (
+                  <Text style={styles.note}>
+                    {
+                      RECOMMENDED_EXPLANATION[
+                        visibleState.response.applied_sort
+                      ]
+                    }
+                  </Text>
+                ) : null}
                 <Text style={styles.note}>
-                  Radio de búsqueda: {session.query.radius_km} km en línea
-                  recta.
+                  Radio de búsqueda: {formatQuantity(session.query.radius_km)}{' '}
+                  km en línea recta.
                 </Text>
                 <Text style={styles.note}>
                   Las distancias son aproximadas y en línea recta, no por
@@ -289,6 +324,7 @@ const styles = StyleSheet.create({
   },
   selectedSort: { borderWidth: 2, backgroundColor: '#e0f2fe' },
   note: { marginTop: 14, color: '#334155' },
+  approximate: { color: '#7c2d12', marginTop: 16 },
   stale: { color: '#7c2d12', marginBottom: 12 },
   error: { color: '#9f1239', marginBottom: 12 },
   card: {

@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 
 import type { NearbyStation } from '../api/dto';
+import { formatEuros, formatQuantity } from '../format/numbers';
 
 export function NearbyMetrics({ item }: { item: NearbyStation }) {
   return (
@@ -18,24 +19,34 @@ export function NearbyMetrics({ item }: { item: NearbyStation }) {
         <Text>Fuera del margen de autonomía estimado</Text>
       ) : null}
       {item.usable_autonomy_km !== null ? (
-        <Text>Autonomía utilizable estimada: {item.usable_autonomy_km} km</Text>
+        <Text>
+          Autonomía utilizable estimada:{' '}
+          {formatQuantity(item.usable_autonomy_km)} km
+        </Text>
       ) : null}
       {item.estimated_refuel_cost !== null ? (
-        <Text>Coste estimado de repostaje: {item.estimated_refuel_cost} €</Text>
+        <Text>
+          Coste estimado de repostaje: {formatEuros(item.estimated_refuel_cost)}{' '}
+          €
+        </Text>
       ) : null}
       {item.estimated_travel_liters !== null ? (
         <Text>
-          Combustible estimado de desplazamiento: {item.estimated_travel_liters}{' '}
-          L
+          Combustible estimado de desplazamiento:{' '}
+          {formatQuantity(item.estimated_travel_liters)} L
         </Text>
       ) : null}
       {item.estimated_travel_cost !== null ? (
         <Text>
-          Coste aproximado de desplazamiento: {item.estimated_travel_cost} €
+          Coste aproximado de desplazamiento:{' '}
+          {formatEuros(item.estimated_travel_cost)} €
         </Text>
       ) : null}
       {item.estimated_effective_cost !== null ? (
-        <Text>Coste efectivo estimado: {item.estimated_effective_cost} €</Text>
+        <Text>
+          Coste efectivo estimado: {formatEuros(item.estimated_effective_cost)}{' '}
+          €
+        </Text>
       ) : null}
     </View>
   );

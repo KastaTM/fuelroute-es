@@ -16,6 +16,15 @@ export class ApiTimeoutError extends Error {
   }
 }
 
+export class ApiAbortedError extends Error {
+  readonly kind = 'aborted';
+
+  constructor() {
+    super('API request was cancelled by the caller');
+    this.name = 'ApiAbortedError';
+  }
+}
+
 export class ApiNetworkError extends Error {
   readonly kind = 'network';
 

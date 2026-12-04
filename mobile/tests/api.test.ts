@@ -3,15 +3,18 @@ import {
   getMunicipalities,
   getNearbyStations,
   getProvinces,
+  HEALTH_TIMEOUT_MS,
   NEARBY_TIMEOUT_MS,
   searchStationsByMunicipality,
 } from '../src/api/client';
 import {
+  ApiAbortedError,
   ApiHttpError,
   ApiNetworkError,
   ApiPayloadError,
   ApiTimeoutError,
 } from '../src/api/errors';
+import { toNearbyUserMessage } from '../src/api/nearbyUserMessage';
 import { requestJson } from '../src/api/http';
 import { toUserMessage } from '../src/api/userMessage';
 
@@ -59,6 +62,46 @@ function fakeFetch(
     status,
     json: async () => payload,
   })) as unknown as jest.MockedFunction<typeof fetch>;
+}
+
+type Route = (init?: RequestInit) => Promise<Response>;
+
+const okResponse = (payload: unknown): Promise<Response> =>
+  Promise.resolve({
+    ok: true,
+    status: 200,
+    json: async () => payload,
+  } as unknown as Response);
+
+// Never settles on its own; rejects when the request is aborted.
+const hanging: Route = (init) =>
+  new Promise<Response>((_resolve, reject) => {
+    init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+  });
+
+// Fake fetch that answers by pathname; /health is OK unless overridden.
+function routedFetch(
+  routes: Record<string, Route>,
+): jest.MockedFunction<typeof fetch> {
+  return jest.fn((url: string | URL | Request, init?: RequestInit) => {
+    const { pathname } = new URL(String(url));
+    const route =
+      routes[pathname] ??
+      (pathname === '/health' ? () => okResponse({ status: 'ok' }) : undefined);
+    if (route === undefined) throw new Error(`unexpected path ${pathname}`);
+    return route(init);
+  }) as unknown as jest.MockedFunction<typeof fetch>;
+}
+
+function callTo(
+  fetchImpl: jest.MockedFunction<typeof fetch>,
+  pathname: string,
+): URL {
+  const call = fetchImpl.mock.calls
+    .map(([url]) => new URL(String(url)))
+    .find((url) => url.pathname === pathname);
+  if (call === undefined) throw new Error(`no call to ${pathname}`);
+  return call;
 }
 
 const options = (fetchImpl: typeof fetch) => ({
@@ -176,7 +219,7 @@ describe('backend DTOs', () => {
   test('parses nearby station, price, costs and known reachability', async () => {
     const result = await getNearbyStations(
       { lat: 39, lon: -1, fuel: '01', radius_km: 10 },
-      options(fakeFetch({ items: [nearby], freshness })),
+      options(fakeFetch({ items: [nearby], freshness, applied_sort: 'price' })),
     );
     expect(result.items[0]).toEqual(nearby);
     expect(result.items[0].price.price_eur_l).toBe('1.500');
@@ -186,9 +229,15 @@ describe('backend DTOs', () => {
     const stale = { ...freshness, state: 'stale', is_stale: true };
     const result = await getNearbyStations(
       { lat: 39, lon: -1, fuel: '01', radius_km: 10 },
-      options(fakeFetch({ items: [], freshness: stale })),
+      options(
+        fakeFetch({ items: [], freshness: stale, applied_sort: 'distance' }),
+      ),
     );
-    expect(result).toEqual({ items: [], freshness: stale });
+    expect(result).toEqual({
+      items: [],
+      freshness: stale,
+      applied_sort: 'distance',
+    });
   });
 
   test('accepts null optional costs and unknown reachability', async () => {
@@ -203,7 +252,13 @@ describe('backend DTOs', () => {
     };
     const result = await getNearbyStations(
       { lat: 39, lon: -1, fuel: '01', radius_km: 10 },
-      options(fakeFetch({ items: [withoutCosts], freshness })),
+      options(
+        fakeFetch({
+          items: [withoutCosts],
+          freshness,
+          applied_sort: 'effective_cost',
+        }),
+      ),
     );
     expect(result.items[0]).toEqual(withoutCosts);
   });
@@ -218,6 +273,24 @@ describe('backend DTOs', () => {
       ),
     ).rejects.toBeInstanceOf(ApiPayloadError);
   });
+
+  test.each([undefined, 'recommended', 'unknown', null])(
+    'rejects a nearby response with applied_sort %p',
+    async (appliedSort) => {
+      await expect(
+        getNearbyStations(
+          { lat: 39, lon: -1, fuel: '01', radius_km: 10 },
+          options(
+            fakeFetch({
+              items: [nearby],
+              freshness,
+              applied_sort: appliedSort,
+            }),
+          ),
+        ),
+      ).rejects.toBeInstanceOf(ApiPayloadError);
+    },
+  );
 });
 
 describe('nearby query', () => {
@@ -226,23 +299,23 @@ describe('nearby query', () => {
     jest.useFakeTimers();
     try {
       let aborted = false;
-      const fetchImpl = jest.fn(
-        (_url: string | URL | Request, init?: RequestInit) =>
+      const fetchImpl = routedFetch({
+        '/stations/nearby': (init) =>
           new Promise<Response>((_resolve, reject) => {
             init?.signal?.addEventListener('abort', () => {
               aborted = true;
               reject(new Error('aborted'));
             });
           }),
-      ) as unknown as typeof fetch;
+      });
       const pending = getNearbyStations(
         { lat: 39, lon: -1, fuel: '01', radius_km: 10 },
         options(fetchImpl),
-      );
-      jest.advanceTimersByTime(10000);
+      ).catch((caught: unknown) => caught);
+      await jest.advanceTimersByTimeAsync(10000);
       expect(aborted).toBe(false);
-      jest.advanceTimersByTime(20000);
-      await expect(pending).rejects.toBeInstanceOf(ApiTimeoutError);
+      await jest.advanceTimersByTimeAsync(20000);
+      expect(await pending).toBeInstanceOf(ApiTimeoutError);
       expect(aborted).toBe(true);
     } finally {
       jest.useRealTimers();
@@ -250,13 +323,16 @@ describe('nearby query', () => {
   });
 
   test('sends required fields and omits absent optionals', async () => {
-    const fetchImpl = fakeFetch({ items: [], freshness });
+    const fetchImpl = fakeFetch({
+      items: [],
+      freshness,
+      applied_sort: 'price',
+    });
     await getNearbyStations(
       { lat: 39, lon: -1, fuel: '01', radius_km: 10 },
       options(fetchImpl),
     );
-    const url = new URL(fetchImpl.mock.calls[0][0] as string);
-    expect(url.pathname).toBe('/stations/nearby');
+    const url = callTo(fetchImpl, '/stations/nearby');
     expect(Object.fromEntries(url.searchParams)).toEqual({
       lat: '39',
       lon: '-1',
@@ -267,7 +343,11 @@ describe('nearby query', () => {
   });
 
   test('sends autonomy, reserve, liters, consumption, limit and sort', async () => {
-    const fetchImpl = fakeFetch({ items: [], freshness });
+    const fetchImpl = fakeFetch({
+      items: [],
+      freshness,
+      applied_sort: 'price',
+    });
     await getNearbyStations(
       {
         lat: 39,
@@ -284,9 +364,7 @@ describe('nearby query', () => {
       options(fetchImpl),
     );
     expect(
-      Object.fromEntries(
-        new URL(fetchImpl.mock.calls[0][0] as string).searchParams,
-      ),
+      Object.fromEntries(callTo(fetchImpl, '/stations/nearby').searchParams),
     ).toEqual({
       lat: '39',
       lon: '-1',
@@ -319,7 +397,7 @@ test('HTTP boundary propagates caller abort and cleans its timeout', async () =>
     { ...options(fetchImpl), signal: caller.signal },
   );
   caller.abort();
-  await expect(pending).rejects.toBeInstanceOf(ApiNetworkError);
+  await expect(pending).rejects.toBeInstanceOf(ApiAbortedError);
   expect(fetchImpl.mock.calls[0][1]?.signal?.aborted).toBe(true);
 });
 
@@ -335,8 +413,7 @@ describe('manual station API', () => {
       items: [manual],
       freshness,
     });
-    const url = new URL(fetchImpl.mock.calls[0][0] as string);
-    expect(url.pathname).toBe('/stations/search');
+    const url = callTo(fetchImpl, '/stations/search');
     expect(Object.fromEntries(url.searchParams)).toEqual({
       municipality_id: '02001',
       fuel: '01',
@@ -380,20 +457,13 @@ describe('manual station API', () => {
   test('separates timeout, network and invalid payload', async () => {
     jest.useFakeTimers();
     try {
-      const pending = jest.fn(
-        (_url: string | URL | Request, init?: RequestInit) =>
-          new Promise<Response>((_resolve, reject) => {
-            init?.signal?.addEventListener('abort', () =>
-              reject(new Error('aborted')),
-            );
-          }),
-      ) as unknown as typeof fetch;
+      const pending = routedFetch({ '/stations/search': hanging });
       const request = searchStationsByMunicipality(params, {
         ...options(pending),
         timeoutMs: 50,
-      });
-      jest.advanceTimersByTime(50);
-      await expect(request).rejects.toBeInstanceOf(ApiTimeoutError);
+      }).catch((caught: unknown) => caught);
+      await jest.advanceTimersByTimeAsync(50);
+      expect(await request).toBeInstanceOf(ApiTimeoutError);
     } finally {
       jest.useRealTimers();
     }
@@ -414,5 +484,131 @@ describe('manual station API', () => {
         ),
       ),
     ).rejects.toBeInstanceOf(ApiPayloadError);
+  });
+});
+
+describe('backend reachability before a search (H2, R16)', () => {
+  const nearbyParams = { lat: 39, lon: -1, fuel: '01', radius_km: 10 };
+  const manualParams = { municipalityId: '02001', fuelId: '01' };
+  const connectMessage =
+    'No se puede conectar con el servicio. Comprueba tu conexión.';
+  const slowMessage =
+    'El servicio tarda demasiado en responder. Inténtalo de nuevo.';
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  test('unreachable backend fails at once with the connection message', async () => {
+    const fetchImpl = routedFetch({
+      '/health': async () => {
+        throw new TypeError('Network request failed');
+      },
+    });
+    const error = await getNearbyStations(
+      nearbyParams,
+      options(fetchImpl),
+    ).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ApiNetworkError);
+    expect(toNearbyUserMessage(error)).toBe(connectMessage);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  test('a silent backend (dropped packets) gives the connection message after the short probe', async () => {
+    expect(HEALTH_TIMEOUT_MS).toBe(3000);
+    jest.useFakeTimers();
+    const fetchImpl = routedFetch({ '/health': hanging });
+    const pending = getNearbyStations(nearbyParams, options(fetchImpl)).catch(
+      (caught: unknown) => caught,
+    );
+    await jest.advanceTimersByTimeAsync(HEALTH_TIMEOUT_MS - 1);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(1);
+    const error = await pending;
+    expect(error).toBeInstanceOf(ApiNetworkError);
+    expect(toNearbyUserMessage(error)).toBe(connectMessage);
+    // The station search itself is never sent.
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  test('a slow but reachable backend still answers within the search timeout', async () => {
+    jest.useFakeTimers();
+    const fetchImpl = routedFetch({
+      '/stations/nearby': () =>
+        new Promise<void>((resolve) => {
+          setTimeout(resolve, 20000);
+        }).then(() =>
+          okResponse({ items: [], freshness, applied_sort: 'price' }),
+        ),
+    });
+    const pending = getNearbyStations(nearbyParams, options(fetchImpl));
+    await jest.advanceTimersByTimeAsync(20000);
+    await expect(pending).resolves.toEqual({
+      items: [],
+      freshness,
+      applied_sort: 'price',
+    });
+    expect(callTo(fetchImpl, '/health').pathname).toBe('/health');
+  });
+
+  test('a reachable backend that never answers the search gives the timeout message', async () => {
+    jest.useFakeTimers();
+    const fetchImpl = routedFetch({ '/stations/nearby': hanging });
+    const pending = getNearbyStations(nearbyParams, options(fetchImpl)).catch(
+      (caught: unknown) => caught,
+    );
+    await jest.advanceTimersByTimeAsync(NEARBY_TIMEOUT_MS);
+    const error = await pending;
+    expect(error).toBeInstanceOf(ApiTimeoutError);
+    expect(toNearbyUserMessage(error)).toBe(slowMessage);
+    expect(slowMessage).not.toBe(connectMessage);
+  });
+
+  test.each(['/health', '/stations/nearby'])(
+    'a user abort during %s is reported as cancelled, not as a failure',
+    async (pathname) => {
+      const caller = new AbortController();
+      const fetchImpl = routedFetch({ [pathname]: hanging });
+      const pending = getNearbyStations(nearbyParams, {
+        ...options(fetchImpl),
+        signal: caller.signal,
+      }).catch((caught: unknown) => caught);
+      // Wait until the request we want to cancel has been sent.
+      for (let tick = 0; tick < 50; tick += 1) {
+        if (
+          fetchImpl.mock.calls.some(([url]) => String(url).includes(pathname))
+        )
+          break;
+        await Promise.resolve();
+      }
+      expect(callTo(fetchImpl, pathname).pathname).toBe(pathname);
+      caller.abort();
+      const error = await pending;
+      expect(error).toBeInstanceOf(ApiAbortedError);
+      expect(toNearbyUserMessage(error)).toBe('La búsqueda se ha cancelado.');
+    },
+  );
+
+  test('the manual search probes the backend too', async () => {
+    jest.useFakeTimers();
+    const fetchImpl = routedFetch({ '/health': hanging });
+    const pending = searchStationsByMunicipality(
+      manualParams,
+      options(fetchImpl),
+    ).catch((caught: unknown) => caught);
+    await jest.advanceTimersByTimeAsync(HEALTH_TIMEOUT_MS);
+    expect(await pending).toBeInstanceOf(ApiNetworkError);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  test('connection, timeout and cancel messages never show the URL or a trace', () => {
+    for (const error of [
+      new ApiNetworkError(),
+      new ApiTimeoutError(),
+      new ApiAbortedError(),
+    ]) {
+      const message = toNearbyUserMessage(error);
+      expect(message).not.toMatch(/https?:|example\.test|\/health|Error|at /);
+    }
   });
 });

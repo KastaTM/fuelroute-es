@@ -3,6 +3,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton } from '../components/ActionButton';
+import { GoButton } from '../components/GoButton';
+import { formatPricePerLiter } from '../format/numbers';
 import { useManualSearch } from '../state/ManualSearchContext';
 
 export default function ManualStationScreen() {
@@ -48,6 +50,7 @@ export default function ManualStationScreen() {
           </Text>
         ) : null}
         <Text style={styles.brand}>{station.brand ?? 'Estación'}</Text>
+        <GoButton station={station} name={station.brand ?? 'Estación'} />
         {station.address ? <Text>Dirección: {station.address}</Text> : null}
         {station.municipality ? (
           <Text>Municipio: {station.municipality}</Text>
@@ -66,7 +69,7 @@ export default function ManualStationScreen() {
             ? ` (${item.price.product.abbreviation})`
             : ''}
         </Text>
-        <Text>Precio: {item.price.price_eur_l} €/L</Text>
+        <Text>Precio: {formatPricePerLiter(item.price.price_eur_l)} €/L</Text>
         <Text>Horario: {station.schedule ?? 'Horario no disponible'}</Text>
       </ScrollView>
     </SafeAreaView>

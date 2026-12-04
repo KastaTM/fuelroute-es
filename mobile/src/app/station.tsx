@@ -3,7 +3,9 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton } from '../components/ActionButton';
+import { GoButton } from '../components/GoButton';
 import { NearbyMetrics } from '../components/NearbyMetrics';
+import { formatPricePerLiter, formatQuantity } from '../format/numbers';
 import { useNearbySearch } from '../state/NearbySearchContext';
 
 export default function StationScreen() {
@@ -47,6 +49,7 @@ export default function StationScreen() {
           </Text>
         ) : null}
         <Text style={styles.brand}>{station.brand ?? 'Estación'}</Text>
+        <GoButton station={station} name={station.brand ?? 'Estación'} />
         {station.address ? <Text>Dirección: {station.address}</Text> : null}
         {station.municipality ? (
           <Text>Municipio: {station.municipality}</Text>
@@ -65,9 +68,11 @@ export default function StationScreen() {
             ? ` (${item.price.product.abbreviation})`
             : ''}
         </Text>
-        <Text>Precio: {item.price.price_eur_l} €/L</Text>
+        <Text>Precio: {formatPricePerLiter(item.price.price_eur_l)} €/L</Text>
         <Text>Horario: {station.schedule ?? 'Horario no disponible'}</Text>
-        <Text>Distancia: {item.distance_km} km en línea recta</Text>
+        <Text>
+          Distancia: {formatQuantity(item.distance_km)} km en línea recta
+        </Text>
         <Text style={styles.note}>
           Distancia aproximada en línea recta; no representa una ruta por
           carretera.

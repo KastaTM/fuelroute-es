@@ -12,6 +12,13 @@ export interface ListResponse<T> {
   freshness: Freshness;
 }
 
+export const APPLIED_SORTS = ['distance', 'price', 'effective_cost'] as const;
+export type AppliedSort = (typeof APPLIED_SORTS)[number];
+
+export interface NearbyStationsResponse extends ListResponse<NearbyStation> {
+  applied_sort: AppliedSort;
+}
+
 export interface Fuel {
   id: string;
   name: string;
@@ -253,6 +260,11 @@ function manualStation(value: unknown): ManualStation {
 export const parseManualStations = (
   value: unknown,
 ): ListResponse<ManualStation> => list(value, manualStation);
-export const parseNearbyStations = (
-  value: unknown,
-): ListResponse<NearbyStation> => list(value, nearbyStation);
+export function parseNearbyStations(value: unknown): NearbyStationsResponse {
+  const response = list(value, nearbyStation);
+  const applied = (value as Record<string, unknown>).applied_sort;
+  if (!APPLIED_SORTS.some((sort) => sort === applied)) {
+    throw new ApiPayloadError('applied_sort is unknown');
+  }
+  return { ...response, applied_sort: applied as AppliedSort };
+}

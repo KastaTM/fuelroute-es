@@ -1,4 +1,5 @@
 import {
+  ApiAbortedError,
   ApiConfigurationError,
   ApiHttpError,
   ApiNetworkError,
@@ -9,6 +10,9 @@ import {
 export function toUserMessage(error: unknown): string {
   if (error instanceof ApiConfigurationError) {
     return 'La conexión con el servicio no está configurada.';
+  }
+  if (error instanceof ApiAbortedError) {
+    return 'La búsqueda se ha cancelado.';
   }
   if (error instanceof ApiTimeoutError) {
     return 'El servicio tarda demasiado en responder. Inténtalo de nuevo.';

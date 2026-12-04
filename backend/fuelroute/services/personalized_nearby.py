@@ -4,6 +4,7 @@ import math
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
+from typing import Literal
 
 from fuelroute.domain.models import FuelPrice, SourceMetadata, Station
 from fuelroute.providers.base import Freshness
@@ -24,6 +25,23 @@ class PersonalizedSortBy(StrEnum):
     DISTANCE = "distance"
     PRICE = "price"
     EFFECTIVE_COST = "effective_cost"
+    RECOMMENDED = "recommended"
+
+
+AppliedSort = Literal["distance", "price", "effective_cost"]
+
+
+def resolve_sort(
+    sort_by: PersonalizedSortBy,
+    liters_to_refuel: Decimal | None,
+    average_consumption_l_100km: Decimal | None,
+) -> PersonalizedSortBy:
+    """Return the concrete criterion; recommended prefers effective cost."""
+    if sort_by is not PersonalizedSortBy.RECOMMENDED:
+        return sort_by
+    if liters_to_refuel is not None and average_consumption_l_100km is not None:
+        return PersonalizedSortBy.EFFECTIVE_COST
+    return PersonalizedSortBy.PRICE
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,6 +104,7 @@ class PersonalizedNearbyResult:
     items: tuple[PersonalizedNearbyStation, ...]
     source: SourceMetadata
     freshness: Freshness | None
+    applied_sort: AppliedSort
 
 
 def personalize_nearby(
@@ -148,9 +167,14 @@ def personalize_nearby(
             )
         )
 
-    if request.sort_by is PersonalizedSortBy.DISTANCE:
+    applied = resolve_sort(
+        request.sort_by,
+        request.liters_to_refuel,
+        request.average_consumption_l_100km,
+    )
+    if applied is PersonalizedSortBy.DISTANCE:
         items.sort(key=lambda item: (item.distance_km, item.station.id))
-    elif request.sort_by is PersonalizedSortBy.PRICE:
+    elif applied is PersonalizedSortBy.PRICE:
         items.sort(
             key=lambda item: (
                 item.price.price_eur_l,
@@ -171,4 +195,13 @@ def personalize_nearby(
         items.sort(key=effective_key)
     if request.limit is not None:
         items = items[: request.limit]
-    return PersonalizedNearbyResult(tuple(items), nearby.source, nearby.freshness)
+    applied_sort: AppliedSort
+    if applied is PersonalizedSortBy.DISTANCE:
+        applied_sort = "distance"
+    elif applied is PersonalizedSortBy.PRICE:
+        applied_sort = "price"
+    else:
+        applied_sort = "effective_cost"
+    return PersonalizedNearbyResult(
+        tuple(items), nearby.source, nearby.freshness, applied_sort
+    )

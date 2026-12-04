@@ -1112,7 +1112,8 @@ No implementar al principio:
 - microservicios;
 - versión web pública;
 - monetización;
-- iOS y Android con código nativo separado.
+- iOS y Android con código nativo separado;
+- publicación en tiendas (App Store, Google Play), desde el 29/11/2026 ([decisión de la fase 5b](docs/decisions/004-uso-fuera-de-casa.md)).
 
 ---
 
@@ -1328,6 +1329,8 @@ La app recordará:
 
 **Motivo:** conseguir navegación real sin integrar todavía un motor de rutas.
 
+**Implementación (fase 5, 30/11/2026, [brief 06](docs/phases/06-brief.md) §4.C):** el botón «Ir» abre la URL universal `https://www.google.com/maps/dir/?api=1&destination=<lat>,<lon>&travelmode=driving` con `Linking.openURL`. El destino son siempre las coordenadas de la **estación**, con 6 decimales y punto decimal; la ubicación del usuario nunca se envía. En iOS, esa URL abre la app de Google Maps si está instalada y, si no, la web de Google Maps en Safari, así que no hace falta declarar `LSApplicationQueriesSchemes` ni ningún esquema propio en `app.json`. Si las coordenadas faltan o no son válidas (incluido 0,0), el botón aparece deshabilitado con una explicación. Si no se puede abrir el enlace, se muestra un mensaje apto para el usuario. No se usan Apple Maps, la API de rutas ni la elección de aplicación de mapas.
+
 ---
 
 ## ADR-005 — Geodistancia MVP
@@ -1441,7 +1444,7 @@ Antes de decidir despliegue, comprobar desde el teléfono real cómo accederá a
 ## Pendiente de decidir antes de cerrar el MVP
 
 - Plataforma del primer teléfono: Android o iOS.
-- Dónde se probará y alojará el backend durante el uso real.
+- Dónde se probará y alojará el backend durante el uso real. *Resuelto el 29/11/2026: en un equipo de casa, accesible por Tailscale ([`docs/decisions/004-uso-fuera-de-casa.md`](docs/decisions/004-uso-fuera-de-casa.md)).*
 - Criterio de actualización y comportamiento cuando el dato oficial sea antiguo.
 - Si el usuario normalmente busca una parada con retorno al punto de partida o durante un trayecto a otro destino.
 
@@ -1475,6 +1478,7 @@ Se trata como un producto mantenible durante años y apto para una futura public
 - Pipeline separado para artefactos de desarrollo, preproducción y publicación. Versiones y notas de cambios identificables; despliegues repetibles, configuración validada y rollback del backend documentado.
 - Fase 0 define la estrategia; ningún servicio de pago ni distribución pública es requisito del bootstrap. Una vez exista backend alojado, desplegar a entorno de pruebas automáticamente tras integrar y mantener la promoción a producción controlada hasta demostrar tests, smoke checks y rollback.
 - Para móvil, establecer distribución interna, pruebas de instalación y actualización, firma y compatibilidad con Android/iOS que realmente se soporten; publicación pública solo tras revisión de privacidad, licencia de datos, requisitos de tienda y pruebas en dispositivos reales.
+- **Cambio del 29/11/2026 respecto a este documento maestro:** la publicación en tiendas, que aquí se presentaba como posible, queda **fuera de alcance**. El uso es exclusivamente personal y con coste 0 €: la app se distribuye a Expo Go mediante EAS Update (plan Free), sin firma ni build propias ([`docs/decisions/004-uso-fuera-de-casa.md`](docs/decisions/004-uso-fuera-de-casa.md)).
 - Mantener runbook de incidentes de API oficial, caché, caídas del backend, datos antiguos y actualizaciones de SDK. Revisar dependencias, sistemas operativos y coste de alojamiento periódicamente.
 
 ## Criterio de cierre por fase
@@ -1497,4 +1501,8 @@ Este documento fija los requisitos y el proceso; el repositorio y sus pruebas so
 
 **Decisión vigente de Fase 3:** El coste estimado de desplazamiento usa Haversine origen → estación y valora el combustible al precio del producto seleccionado en esa estación candidata. Es una aproximación al precio de reposición, no una ruta, ida y vuelta, desvío ni coste real del combustible ya presente en el depósito. El ahorro sigue excluido porque aún no hay una referencia de comparación suficientemente definida.
 
-**Decisiones operativas vigentes de Fase 4 (actualizadas el 28/11/2026):** iOS es la plataforma prioritaria ([ADR-002](docs/decisions/002-ios-plataforma-prioritaria.md)). La validación física se hace en el iPhone del propietario con Expo Go. Android sigue siendo compatible y la CI exporta los bundles de Android y de iOS, pero Android no se valida en un dispositivo físico y su smoke en emulador es opcional. Como en iOS Expo Go solo admite el último SDK, el proyecto pasó a Expo SDK 58 (React Native 0.88.1, React 19.3.0). Sin Mac no hay iOS Simulator, y una build instalable requeriría Apple Developer Program, un gasto que no está decidido. El único vehículo activo se guarda localmente en AsyncStorage bajo una clave versionada; coordenadas, búsquedas y resultados permanecen efímeros. El móvil obtiene la URL de la API propia mediante `EXPO_PUBLIC_API_URL` configurada solo en un archivo local ignorado; esta variable es pública y no contiene secretos. En Fase 4 se añadió `GET /stations/search` para municipio y combustible sin GPS, usando la operación filtrada del proveedor. Nearby usa provisionalmente un radio de 25 km en línea recta. Google Maps, el botón «Ir» y las funciones de Fase 5 no están implementados. La Fase 4 continúa activa y pendiente de evidencia manual, revisión y cierre; el [checklist de smoke](docs/phase4-smoke.md) registra cómo obtener esa evidencia.
+**Decisiones operativas vigentes de Fase 4 (actualizadas el 28/11/2026):** iOS es la plataforma prioritaria ([ADR-002](docs/decisions/002-ios-plataforma-prioritaria.md)). La validación física se hace en el iPhone del propietario con Expo Go. Android sigue siendo compatible y la CI exporta los bundles de Android y de iOS, pero Android no se valida en un dispositivo físico y su smoke en emulador es opcional. Como en iOS Expo Go solo admite el último SDK, el proyecto pasó a Expo SDK 58 (React Native 0.88.1, React 19.3.0). Sin Mac no hay iOS Simulator, y una build instalable requeriría Apple Developer Program, un gasto que no está decidido (descartado el 29/11/2026; ver las decisiones de la fase 5b más abajo). El único vehículo activo se guarda localmente en AsyncStorage bajo una clave versionada; coordenadas, búsquedas y resultados permanecen efímeros. El móvil obtiene la URL de la API propia mediante `EXPO_PUBLIC_API_URL` configurada solo en un archivo local ignorado; esta variable es pública y no contiene secretos. En Fase 4 se añadió `GET /stations/search` para municipio y combustible sin GPS, usando la operación filtrada del proveedor. Nearby usa provisionalmente un radio de 25 km en línea recta. A esa fecha, Google Maps, el botón «Ir» y las funciones de Fase 5 no estaban implementados (ver las decisiones de Fase 5 más abajo). La Fase 4 continúa activa y pendiente de evidencia manual, revisión y cierre; el [checklist de smoke](docs/phase4-smoke.md) registra cómo obtener esa evidencia.
+
+**Decisiones operativas vigentes de Fase 5 (30/11/2026, [brief 06](docs/phases/06-brief.md)):** la caché del backend aplica *stale-while-revalidate* con una sola carga en curso por entrada ([ADR-003](docs/decisions/003-politica-datos-antiguos.md)). Antes de cada búsqueda, el móvil comprueba `/health` con un timeout de 3 s para distinguir «No se puede conectar» de «tarda demasiado». El botón «Ir» abre Google Maps hacia la estación, como describe ADR-004. «Recomendado» es el orden por defecto de la búsqueda cercana: usa el coste efectivo cuando hay litros y consumo y, si no, el precio por litro; la API devuelve `applied_sort` y la app muestra el criterio aplicado. Si la ubicación es aproximada (permiso reducido o más de 1000 m de incertidumbre), los resultados cercanos lo avisan sin bloquear la búsqueda (H3). Los números se muestran con coma decimal: precio por litro con 3 decimales, importes con 2 y el resto con un máximo de 2.
+
+**Decisiones operativas vigentes de la fase 5b (decididas por el propietario el 29/11/2026; [brief 07](docs/phases/07-brief.md), [`docs/decisions/004-uso-fuera-de-casa.md`](docs/decisions/004-uso-fuera-de-casa.md)):** FuelRoute ES es de uso exclusivamente personal y con coste operativo 0 €. No se contrata ningún servicio de pago (Apple Developer Program, EAS de pago, alojamiento ni dominio propio) y no se publica en la App Store ni en otras tiendas. Para usarla fuera de casa, la app se carga en Expo Go desde EAS Update (plan Free), sin Metro, y el backend corre en un equipo de casa, accesible desde el iPhone solo por la red privada de Tailscale (plan Personal); no se expone a Internet. La disponibilidad depende de que ese equipo esté encendido y de que la VPN de Tailscale esté activa en el iPhone, y la app sigue atada a la versión de SDK que admita Expo Go. Las demás decisiones de producto no cambian.

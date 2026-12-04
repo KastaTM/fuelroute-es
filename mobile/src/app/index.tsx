@@ -6,6 +6,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from '../components/ActionButton';
 import { LocationPreparation } from '../components/LocationPreparation';
 import { buildNearbyQuery, canSearchVehicle } from '../domain/nearbyQuery';
+import { formatQuantity } from '../format/numbers';
 import { useFuelCatalog } from '../hooks/useFuelCatalog';
 import { useNearbySearch } from '../state/NearbySearchContext';
 import { useVehicle } from '../state/VehicleContext';
@@ -63,7 +64,10 @@ export default function Index() {
       <View>
         <Text style={styles.nickname}>{vehicle.nickname}</Text>
         <Text>Combustible: {fuelName ?? 'ID ' + vehicle.fuelId}</Text>
-        <Text>Consumo medio: {vehicle.averageConsumptionL100km} L/100 km</Text>
+        <Text>
+          Consumo medio: {formatQuantity(vehicle.averageConsumptionL100km)}{' '}
+          L/100 km
+        </Text>
         {fuels.state.status === 'loading' ? (
           <Text accessibilityLiveRegion="polite">
             Cargando nombre del combustible…
@@ -86,10 +90,10 @@ export default function Index() {
         <LocationPreparation
           onManualSearch={() => router.push('/manual')}
           enabled={canSearchVehicle(vehicle)}
-          onReady={(coordinates, preparation) => {
+          onReady={(coordinates, preparation, approximate) => {
             const query = buildNearbyQuery(vehicle, coordinates, preparation);
             if (!query) return;
-            beginSearch(query);
+            beginSearch(query, approximate);
             router.push('/results');
           }}
         />

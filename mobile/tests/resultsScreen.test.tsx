@@ -73,20 +73,33 @@ const station: NearbyStation = {
   estimated_travel_cost: '0.24375',
   estimated_effective_cost: '30.24375',
 };
-const response = { items: [station], freshness };
+const response = {
+  items: [station],
+  freshness,
+  applied_sort: 'price' as const,
+};
 
-function Seed({ value }: { value: NearbySearchQuery }) {
+function Seed({
+  value,
+  approximate,
+}: {
+  value: NearbySearchQuery;
+  approximate: boolean;
+}) {
   const { beginSearch } = useNearbySearch();
   useEffect(() => {
-    beginSearch(value);
-  }, [beginSearch, value]);
+    beginSearch(value, approximate);
+  }, [beginSearch, value, approximate]);
   return <ResultsScreen />;
 }
 
-async function showResults(value: NearbySearchQuery = query) {
+async function showResults(
+  value: NearbySearchQuery = query,
+  approximate = false,
+) {
   return render(
     <NearbySearchProvider>
-      <Seed value={value} />
+      <Seed value={value} approximate={approximate} />
     </NearbySearchProvider>,
   );
 }
@@ -97,16 +110,16 @@ beforeEach(() => {
   mockReplace.mockReset();
 });
 
-test('loading is announced and default backend sort is distance', async () => {
+test('loading is announced and default backend sort is recommended', async () => {
   fetchNearby.mockImplementation(() => new Promise(() => {}));
   const view = await showResults();
   expect(await screen.findByText('Buscando estaciones cercanas…')).toBeTruthy();
   expect(fetchNearby).toHaveBeenCalledWith(
-    { ...query, sort_by: 'distance' },
+    { ...query, sort_by: 'recommended' },
     expect.objectContaining({ signal: expect.any(Object) }),
   );
   expect(
-    screen.getByLabelText('Distancia').props.accessibilityState.selected,
+    screen.getByLabelText('Recomendado').props.accessibilityState.selected,
   ).toBe(true);
   expect(screen.queryByLabelText('Coste efectivo')).toBeNull();
   await view.unmount();
@@ -116,8 +129,8 @@ test('success renders backend metrics literally, reachability and straight-line 
   fetchNearby.mockResolvedValue(response);
   await showResults({ ...query, liters: 20, autonomy_km: 80 });
   expect(await screen.findByText('Primera')).toBeTruthy();
-  expect(screen.getByText('Precio: 1.500 €/L')).toBeTruthy();
-  expect(screen.getByText('2.5 km en línea recta')).toBeTruthy();
+  expect(screen.getByText('Precio: 1,500 €/L')).toBeTruthy();
+  expect(screen.getByText('2,5 km en línea recta')).toBeTruthy();
   expect(screen.getByText('Dirección: Calle Uno')).toBeTruthy();
   expect(screen.getByText('Horario: 24 horas')).toBeTruthy();
   expect(screen.getByText('Posiblemente alcanzable')).toBeTruthy();
@@ -125,16 +138,14 @@ test('success renders backend metrics literally, reachability and straight-line 
     screen.getByText('Confirma la ruta real antes de desplazarte.'),
   ).toBeTruthy();
   expect(screen.getByText('Autonomía utilizable estimada: 64 km')).toBeTruthy();
+  expect(screen.getByText('Coste estimado de repostaje: 30,00 €')).toBeTruthy();
   expect(
-    screen.getByText('Coste estimado de repostaje: 30.000 €'),
+    screen.getByText('Combustible estimado de desplazamiento: 0,16 L'),
   ).toBeTruthy();
   expect(
-    screen.getByText('Combustible estimado de desplazamiento: 0.1625 L'),
+    screen.getByText('Coste aproximado de desplazamiento: 0,24 €'),
   ).toBeTruthy();
-  expect(
-    screen.getByText('Coste aproximado de desplazamiento: 0.24375 €'),
-  ).toBeTruthy();
-  expect(screen.getByText('Coste efectivo estimado: 30.24375 €')).toBeTruthy();
+  expect(screen.getByText('Coste efectivo estimado: 30,24 €')).toBeTruthy();
   expect(
     screen.getByText(/Las distancias son aproximadas y en línea recta/),
   ).toBeTruthy();
@@ -164,7 +175,11 @@ test('unknown, not reachable, missing brand and nullable fields remain visible w
     station: { ...unknown.station, id: '003', brand: 'Lejana' },
     reachability_status: 'not_reachable',
   };
-  fetchNearby.mockResolvedValue({ items: [unknown, unreachable], freshness });
+  fetchNearby.mockResolvedValue({
+    items: [unknown, unreachable],
+    freshness,
+    applied_sort: 'price' as const,
+  });
   await showResults();
   expect(await screen.findByText('Estación')).toBeTruthy();
   expect(screen.getByText('Alcance no evaluado')).toBeTruthy();
@@ -182,8 +197,16 @@ test('unknown, not reachable, missing brand and nullable fields remain visible w
 test('stale success stays usable and empty 200 is a distinct retryable state', async () => {
   const stale = { ...freshness, state: 'stale' as const, is_stale: true };
   fetchNearby
-    .mockResolvedValueOnce({ items: [station], freshness: stale })
-    .mockResolvedValueOnce({ items: [], freshness })
+    .mockResolvedValueOnce({
+      items: [station],
+      freshness: stale,
+      applied_sort: 'price' as const,
+    })
+    .mockResolvedValueOnce({
+      items: [],
+      freshness,
+      applied_sort: 'price' as const,
+    })
     .mockResolvedValueOnce(response);
   await showResults();
   expect(await screen.findByText('Primera')).toBeTruthy();
@@ -210,9 +233,21 @@ test('price and effective cost sort request backend again with unchanged origin 
     station: { ...station.station, id: '002', brand: 'Segunda' },
   };
   fetchNearby
-    .mockResolvedValueOnce({ items: [station, second], freshness })
-    .mockResolvedValueOnce({ items: [second, station], freshness })
-    .mockResolvedValueOnce({ items: [station, second], freshness });
+    .mockResolvedValueOnce({
+      items: [station, second],
+      freshness,
+      applied_sort: 'price' as const,
+    })
+    .mockResolvedValueOnce({
+      items: [second, station],
+      freshness,
+      applied_sort: 'price' as const,
+    })
+    .mockResolvedValueOnce({
+      items: [station, second],
+      freshness,
+      applied_sort: 'price' as const,
+    });
   await showResults({ ...query, liters: 20, autonomy_km: 80 });
   expect(await screen.findByText('Primera')).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('Precio'));
@@ -227,7 +262,7 @@ test('price and effective cost sort request backend again with unchanged origin 
   await waitFor(() => expect(fetchNearby).toHaveBeenCalledTimes(3));
   const calls = fetchNearby.mock.calls.map(([params]) => params);
   expect(calls).toEqual([
-    { ...query, liters: 20, autonomy_km: 80, sort_by: 'distance' },
+    { ...query, liters: 20, autonomy_km: 80, sort_by: 'recommended' },
     { ...query, liters: 20, autonomy_km: 80, sort_by: 'price' },
     { ...query, liters: 20, autonomy_km: 80, sort_by: 'effective_cost' },
   ]);
@@ -250,6 +285,7 @@ test('rapid sort change ignores old response and aborts prior HTTP request', asy
         },
       ],
       freshness,
+      applied_sort: 'price',
     });
   await showResults();
   await waitFor(() => expect(fetchNearby).toHaveBeenCalledTimes(1));
@@ -303,8 +339,8 @@ test.each([
   await fireEvent.press(screen.getByLabelText('Reintentar búsqueda'));
   expect(await screen.findByText('Primera')).toBeTruthy();
   expect(fetchNearby.mock.calls.map(([params]) => params)).toEqual([
-    { ...query, sort_by: 'distance' },
-    { ...query, sort_by: 'distance' },
+    { ...query, sort_by: 'recommended' },
+    { ...query, sort_by: 'recommended' },
   ]);
 });
 
@@ -343,10 +379,72 @@ test('stale state is announced even if the boolean flag is false', async () => {
   fetchNearby.mockResolvedValue({
     items: [station],
     freshness: { ...freshness, state: 'stale', is_stale: false },
+    applied_sort: 'price',
   });
   await showResults();
   expect(await screen.findByText('Primera')).toBeTruthy();
   expect(
     screen.getByText('Datos guardados de una actualización anterior.'),
   ).toBeTruthy();
+});
+
+test('Recomendado is the first sort option', async () => {
+  fetchNearby.mockImplementation(() => new Promise(() => {}));
+  await showResults({ ...query, liters: 20 });
+  expect(
+    screen.getAllByRole('radio').map((node) => node.props.accessibilityLabel),
+  ).toEqual(['Recomendado', 'Distancia', 'Precio', 'Coste efectivo']);
+});
+
+test.each([
+  [
+    'effective_cost' as const,
+    { ...query, liters: 20 },
+    'Menor coste estimado total, incluido el desplazamiento en línea recta.',
+  ],
+  [
+    'price' as const,
+    query,
+    'Más barata por litro: indica los litros a repostar para tener en cuenta el desplazamiento.',
+  ],
+])(
+  'Recomendado explains the criterion the backend applied (%s)',
+  async (appliedSort, value, explanation) => {
+    fetchNearby.mockResolvedValue({ ...response, applied_sort: appliedSort });
+    await showResults(value);
+    expect(await screen.findByText(explanation)).toBeTruthy();
+  },
+);
+
+test('other sorts show no Recomendado explanation', async () => {
+  fetchNearby.mockResolvedValue(response);
+  await showResults();
+  await screen.findByText('Primera');
+  await fireEvent.press(screen.getByLabelText('Distancia'));
+  await waitFor(() => expect(fetchNearby).toHaveBeenCalledTimes(2));
+  await screen.findByText('Primera');
+  expect(screen.queryByText(/Más barata por litro/)).toBeNull();
+  expect(screen.queryByText(/Menor coste estimado total/)).toBeNull();
+});
+
+test('approximate location shows a non-blocking warning', async () => {
+  fetchNearby.mockResolvedValue(response);
+  await showResults(query, true);
+  expect(
+    screen.getByText(
+      'Tu ubicación es aproximada: las distancias pueden variar varios km.',
+    ),
+  ).toBeTruthy();
+  expect(await screen.findByText('Primera')).toBeTruthy();
+  expect(fetchNearby).toHaveBeenCalledWith(
+    { ...query, sort_by: 'recommended' },
+    expect.objectContaining({ signal: expect.any(Object) }),
+  );
+});
+
+test('precise location shows no approximate warning', async () => {
+  fetchNearby.mockResolvedValue(response);
+  await showResults();
+  expect(await screen.findByText('Primera')).toBeTruthy();
+  expect(screen.queryByText(/Tu ubicación es aproximada/)).toBeNull();
 });

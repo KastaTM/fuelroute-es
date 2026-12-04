@@ -10,6 +10,7 @@ import { LocationPreparation } from '../src/components/LocationPreparation';
 import type {
   Coordinates,
   LocationGateway,
+  LocationPermission,
 } from '../src/location/currentLocation';
 
 const coordinates: Coordinates = { latitude: 40.42, longitude: -3.7 };
@@ -17,7 +18,9 @@ const coordinates: Coordinates = { latitude: 40.42, longitude: -3.7 };
 function gateway(): jest.Mocked<LocationGateway> {
   return {
     hasServicesEnabled: jest.fn().mockResolvedValue(true),
-    requestForegroundPermission: jest.fn().mockResolvedValue(true),
+    requestForegroundPermission: jest
+      .fn()
+      .mockResolvedValue({ granted: true, approximate: false }),
     getCurrentPosition: jest.fn().mockResolvedValue(coordinates),
   };
 }
@@ -74,7 +77,7 @@ test('invalid optional inputs block permission, valid comma decimals proceed', a
 
 test('granted flow exposes loading, prevents double tap and then succeeds', async () => {
   const fake = gateway();
-  let resolvePermission!: (value: boolean) => void;
+  let resolvePermission!: (value: LocationPermission) => void;
   let resolvePosition!: (value: Coordinates) => void;
   fake.requestForegroundPermission.mockImplementation(
     () =>
@@ -99,7 +102,9 @@ test('granted flow exposes loading, prevents double tap and then succeeds', asyn
   ).toBe(true);
   await fireEvent.press(continueButton);
   expect(fake.requestForegroundPermission).toHaveBeenCalledTimes(1);
-  await act(async () => resolvePermission(true));
+  await act(async () =>
+    resolvePermission({ granted: true, approximate: false }),
+  );
   expect(screen.getByText('Obteniendo ubicación actual…')).toBeTruthy();
   await act(async () => resolvePosition(coordinates));
   expect(screen.getByText(/Ubicación actual disponible/)).toBeTruthy();
@@ -120,7 +125,10 @@ test.each([
   async (kind, message) => {
     const fake = gateway();
     if (kind === 'denied')
-      fake.requestForegroundPermission.mockResolvedValue(false);
+      fake.requestForegroundPermission.mockResolvedValue({
+        granted: false,
+        approximate: false,
+      });
     if (kind === 'services-off')
       fake.hasServicesEnabled.mockResolvedValue(false);
     if (kind === 'error')
@@ -217,7 +225,7 @@ test.each(['permission', 'position'])(
     const fake = gateway();
     const onManualSearch = jest.fn();
     const onReady = jest.fn();
-    let resolvePermission!: (value: boolean) => void;
+    let resolvePermission!: (value: LocationPermission) => void;
     let resolvePosition!: (value: Coordinates) => void;
     if (pending === 'permission') {
       fake.requestForegroundPermission.mockImplementation(
@@ -252,7 +260,8 @@ test.each(['permission', 'position'])(
     expect(onManualSearch).toHaveBeenCalledTimes(1);
     expect(screen.getByLabelText('Buscar cerca de mí')).toBeTruthy();
     await act(async () => {
-      if (pending === 'permission') resolvePermission(true);
+      if (pending === 'permission')
+        resolvePermission({ granted: true, approximate: false });
       else resolvePosition(coordinates);
     });
     expect(onReady).not.toHaveBeenCalled();
