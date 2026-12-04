@@ -141,7 +141,11 @@ beforeEach(() => {
   mockBack.mockReset();
   nearby.mockReset();
   manualSearch.mockReset();
-  nearby.mockResolvedValue({ items: [], freshness });
+  nearby.mockResolvedValue({
+    items: [],
+    freshness,
+    applied_sort: 'price' as const,
+  });
   (getFuels as jest.Mock).mockReset();
   (getFuels as jest.Mock).mockResolvedValue({
     items: [{ id: '01', name: 'Gasolina 95', abbreviation: 'G95' }],
@@ -268,7 +272,7 @@ test('granted location navigates to Results with optional query and no persisten
       consumption_l_100km: 6.5,
       autonomy_km: 80.5,
       liters: 20,
-      sort_by: 'distance',
+      sort_by: 'recommended',
     },
     expect.objectContaining({ signal: expect.any(Object) }),
   );
@@ -331,7 +335,11 @@ test('GPS to Results to Detail and back keeps sort without new GPS or nearby cal
     estimated_travel_cost: null,
     estimated_effective_cost: null,
   };
-  nearby.mockResolvedValue({ items: [station], freshness });
+  nearby.mockResolvedValue({
+    items: [station],
+    freshness,
+    applied_sort: 'price' as const,
+  });
   await showFlow();
   await screen.findByText('Coche');
   await fireEvent.press(screen.getByLabelText('Buscar cerca de mí'));

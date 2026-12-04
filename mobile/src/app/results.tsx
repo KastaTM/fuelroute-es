@@ -4,7 +4,11 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getNearbyStations } from '../api/client';
-import type { ListResponse, NearbyStation } from '../api/dto';
+import type {
+  AppliedSort,
+  NearbyStation,
+  NearbyStationsResponse,
+} from '../api/dto';
 import { toNearbyUserMessage } from '../api/nearbyUserMessage';
 import { ActionButton } from '../components/ActionButton';
 import { GoButton } from '../components/GoButton';
@@ -19,15 +23,24 @@ type ResultsState =
   | {
       status: 'success' | 'empty';
       key: string;
-      response: ListResponse<NearbyStation>;
+      response: NearbyStationsResponse;
     }
   | { status: 'error'; key: string; message: string };
 
 const sortChoices: { value: NearbySort; label: string }[] = [
+  { value: 'recommended', label: 'Recomendado' },
   { value: 'distance', label: 'Distancia' },
   { value: 'price', label: 'Precio' },
   { value: 'effective_cost', label: 'Coste efectivo' },
 ];
+
+const RECOMMENDED_EXPLANATION: Record<AppliedSort, string> = {
+  effective_cost:
+    'Menor coste estimado total, incluido el desplazamiento en línea recta.',
+  price:
+    'Más barata por litro: indica los litros a repostar para tener en cuenta el desplazamiento.',
+  distance: 'Más cercana en línea recta.',
+};
 
 function StationCard({
   item,
@@ -212,6 +225,17 @@ export default function ResultsScreen() {
                       </Pressable>
                     ))}
                 </View>
+                {sortBy === 'recommended' &&
+                (visibleState.status === 'success' ||
+                  visibleState.status === 'empty') ? (
+                  <Text style={styles.note}>
+                    {
+                      RECOMMENDED_EXPLANATION[
+                        visibleState.response.applied_sort
+                      ]
+                    }
+                  </Text>
+                ) : null}
                 <Text style={styles.note}>
                   Radio de búsqueda: {formatQuantity(session.query.radius_km)}{' '}
                   km en línea recta.

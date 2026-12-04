@@ -28,7 +28,7 @@ function fetchEmpty(): jest.MockedFunction<typeof fetch> {
   return jest.fn(async () => ({
     ok: true,
     status: 200,
-    json: async () => ({ items: [], freshness }),
+    json: async () => ({ items: [], freshness, applied_sort: 'price' }),
   })) as unknown as jest.MockedFunction<typeof fetch>;
 }
 

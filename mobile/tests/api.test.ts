@@ -219,7 +219,7 @@ describe('backend DTOs', () => {
   test('parses nearby station, price, costs and known reachability', async () => {
     const result = await getNearbyStations(
       { lat: 39, lon: -1, fuel: '01', radius_km: 10 },
-      options(fakeFetch({ items: [nearby], freshness })),
+      options(fakeFetch({ items: [nearby], freshness, applied_sort: 'price' })),
     );
     expect(result.items[0]).toEqual(nearby);
     expect(result.items[0].price.price_eur_l).toBe('1.500');
@@ -229,9 +229,15 @@ describe('backend DTOs', () => {
     const stale = { ...freshness, state: 'stale', is_stale: true };
     const result = await getNearbyStations(
       { lat: 39, lon: -1, fuel: '01', radius_km: 10 },
-      options(fakeFetch({ items: [], freshness: stale })),
+      options(
+        fakeFetch({ items: [], freshness: stale, applied_sort: 'distance' }),
+      ),
     );
-    expect(result).toEqual({ items: [], freshness: stale });
+    expect(result).toEqual({
+      items: [],
+      freshness: stale,
+      applied_sort: 'distance',
+    });
   });
 
   test('accepts null optional costs and unknown reachability', async () => {
@@ -246,7 +252,13 @@ describe('backend DTOs', () => {
     };
     const result = await getNearbyStations(
       { lat: 39, lon: -1, fuel: '01', radius_km: 10 },
-      options(fakeFetch({ items: [withoutCosts], freshness })),
+      options(
+        fakeFetch({
+          items: [withoutCosts],
+          freshness,
+          applied_sort: 'effective_cost',
+        }),
+      ),
     );
     expect(result.items[0]).toEqual(withoutCosts);
   });
@@ -261,6 +273,24 @@ describe('backend DTOs', () => {
       ),
     ).rejects.toBeInstanceOf(ApiPayloadError);
   });
+
+  test.each([undefined, 'recommended', 'unknown', null])(
+    'rejects a nearby response with applied_sort %p',
+    async (appliedSort) => {
+      await expect(
+        getNearbyStations(
+          { lat: 39, lon: -1, fuel: '01', radius_km: 10 },
+          options(
+            fakeFetch({
+              items: [nearby],
+              freshness,
+              applied_sort: appliedSort,
+            }),
+          ),
+        ),
+      ).rejects.toBeInstanceOf(ApiPayloadError);
+    },
+  );
 });
 
 describe('nearby query', () => {
@@ -293,7 +323,11 @@ describe('nearby query', () => {
   });
 
   test('sends required fields and omits absent optionals', async () => {
-    const fetchImpl = fakeFetch({ items: [], freshness });
+    const fetchImpl = fakeFetch({
+      items: [],
+      freshness,
+      applied_sort: 'price',
+    });
     await getNearbyStations(
       { lat: 39, lon: -1, fuel: '01', radius_km: 10 },
       options(fetchImpl),
@@ -309,7 +343,11 @@ describe('nearby query', () => {
   });
 
   test('sends autonomy, reserve, liters, consumption, limit and sort', async () => {
-    const fetchImpl = fakeFetch({ items: [], freshness });
+    const fetchImpl = fakeFetch({
+      items: [],
+      freshness,
+      applied_sort: 'price',
+    });
     await getNearbyStations(
       {
         lat: 39,
@@ -499,11 +537,17 @@ describe('backend reachability before a search (H2, R16)', () => {
       '/stations/nearby': () =>
         new Promise<void>((resolve) => {
           setTimeout(resolve, 20000);
-        }).then(() => okResponse({ items: [], freshness })),
+        }).then(() =>
+          okResponse({ items: [], freshness, applied_sort: 'price' }),
+        ),
     });
     const pending = getNearbyStations(nearbyParams, options(fetchImpl));
     await jest.advanceTimersByTimeAsync(20000);
-    await expect(pending).resolves.toEqual({ items: [], freshness });
+    await expect(pending).resolves.toEqual({
+      items: [],
+      freshness,
+      applied_sort: 'price',
+    });
     expect(callTo(fetchImpl, '/health').pathname).toBe('/health');
   });
 

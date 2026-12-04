@@ -366,3 +366,93 @@ def test_geographic_search_then_personalization_keeps_radius_and_fuel_filter() -
     assert ranked.freshness is FRESHNESS
     assert ranked.items[0].price.product.id == "01"
     assert provider.calls == 1
+
+
+RECOMMENDED_SPECS = (
+    ("expensive-near", 1, "1.50"),
+    ("cheap-far", 100, "1.40"),
+    ("best", 20, "1.45"),
+)
+
+
+def test_recommended_uses_effective_cost_with_liters_and_consumption() -> None:
+    ranked = personalize_nearby(
+        nearby(*RECOMMENDED_SPECS),
+        PersonalizedNearbyRequest(
+            average_consumption_l_100km=Decimal("6"),
+            liters_to_refuel=Decimal("40"),
+            sort_by=PersonalizedSortBy.RECOMMENDED,
+        ),
+    )
+    assert ids(ranked) == ["best", "expensive-near", "cheap-far"]
+    assert ranked.applied_sort == "effective_cost"
+
+
+@pytest.mark.parametrize(
+    ("liters", "consumption"),
+    [(None, None), (Decimal("40"), None), (None, Decimal("6"))],
+)
+def test_recommended_falls_back_to_price_without_both_inputs(
+    liters: Decimal | None, consumption: Decimal | None
+) -> None:
+    ranked = personalize_nearby(
+        nearby(*RECOMMENDED_SPECS),
+        PersonalizedNearbyRequest(
+            average_consumption_l_100km=consumption,
+            liters_to_refuel=liters,
+            sort_by=PersonalizedSortBy.RECOMMENDED,
+        ),
+    )
+    assert ids(ranked) == ["cheap-far", "best", "expensive-near"]
+    assert ranked.applied_sort == "price"
+
+
+def test_recommended_price_ties_use_distance_then_id() -> None:
+    ranked = personalize_nearby(
+        nearby(("z", 10, "1.00"), ("a", 10, "1.00"), ("closer", 5, "1.00")),
+        PersonalizedNearbyRequest(sort_by=PersonalizedSortBy.RECOMMENDED),
+    )
+    assert ids(ranked) == ["closer", "a", "z"]
+
+
+def test_recommended_effective_ties_use_distance_then_id() -> None:
+    ranked = personalize_nearby(
+        nearby(("z", 1, "1"), ("a", 1, "1"), ("nearest", 0, "2")),
+        PersonalizedNearbyRequest(
+            average_consumption_l_100km=Decimal("100"),
+            liters_to_refuel=Decimal("1"),
+            sort_by=PersonalizedSortBy.RECOMMENDED,
+        ),
+    )
+    assert ids(ranked) == ["nearest", "a", "z"]
+    assert ranked.applied_sort == "effective_cost"
+
+
+def test_recommended_limit_applies_after_ranking() -> None:
+    ranked = personalize_nearby(
+        nearby(*RECOMMENDED_SPECS),
+        PersonalizedNearbyRequest(sort_by=PersonalizedSortBy.RECOMMENDED, limit=1),
+    )
+    assert ids(ranked) == ["cheap-far"]
+
+
+@pytest.mark.parametrize(
+    ("sort_by", "expected"),
+    [
+        (PersonalizedSortBy.DISTANCE, "distance"),
+        (PersonalizedSortBy.PRICE, "price"),
+        (PersonalizedSortBy.EFFECTIVE_COST, "effective_cost"),
+    ],
+)
+def test_explicit_sorts_report_themselves_as_applied(
+    sort_by: PersonalizedSortBy, expected: str
+) -> None:
+    ranked = personalize_nearby(
+        nearby(*RECOMMENDED_SPECS),
+        PersonalizedNearbyRequest(
+            average_consumption_l_100km=Decimal("6"),
+            liters_to_refuel=Decimal("40"),
+            sort_by=sort_by,
+        ),
+    )
+    assert ranked.applied_sort == expected
