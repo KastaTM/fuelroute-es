@@ -90,10 +90,10 @@ export default function Index() {
         <LocationPreparation
           onManualSearch={() => router.push('/manual')}
           enabled={canSearchVehicle(vehicle)}
-          onReady={(coordinates, preparation) => {
+          onReady={(coordinates, preparation, approximate) => {
             const query = buildNearbyQuery(vehicle, coordinates, preparation);
             if (!query) return;
-            beginSearch(query);
+            beginSearch(query, approximate);
             router.push('/results');
           }}
         />

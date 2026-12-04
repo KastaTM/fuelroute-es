@@ -1,5 +1,7 @@
 import {
+  APPROXIMATE_ACCURACY_METERS,
   acquireCurrentLocation,
+  isApproximateLocation,
   type Coordinates,
   type LocationGateway,
 } from '../src/location/currentLocation';
@@ -9,7 +11,9 @@ const coordinates: Coordinates = { latitude: 40.42, longitude: -3.7 };
 function gateway(): jest.Mocked<LocationGateway> {
   return {
     hasServicesEnabled: jest.fn().mockResolvedValue(true),
-    requestForegroundPermission: jest.fn().mockResolvedValue(true),
+    requestForegroundPermission: jest
+      .fn()
+      .mockResolvedValue({ granted: true, approximate: false }),
     getCurrentPosition: jest.fn().mockResolvedValue(coordinates),
   };
 }
@@ -22,6 +26,7 @@ test('enabled, granted and current position yield only coordinates', async () =>
   ).toEqual({
     status: 'success',
     coordinates,
+    approximate: false,
   });
   expect(phases).toEqual(['requesting', 'locating']);
   expect(fake.hasServicesEnabled).toHaveBeenCalledTimes(1);
@@ -41,7 +46,10 @@ test('disabled services stop before permission', async () => {
 
 test('denied foreground permission stops before positioning', async () => {
   const fake = gateway();
-  fake.requestForegroundPermission.mockResolvedValue(false);
+  fake.requestForegroundPermission.mockResolvedValue({
+    granted: false,
+    approximate: false,
+  });
   expect(await acquireCurrentLocation(fake, () => {})).toEqual({
     status: 'denied',
   });
@@ -107,6 +115,7 @@ test('successful position clears timeout timer', async () => {
     expect(await acquireCurrentLocation(gateway(), () => {}, 100)).toEqual({
       status: 'success',
       coordinates,
+      approximate: false,
     });
     expect(jest.getTimerCount()).toBe(0);
   } finally {
@@ -144,4 +153,69 @@ test('abort during a pending native fix clears timer and ignores its late result
   } finally {
     jest.useRealTimers();
   }
+});
+
+describe('approximate location', () => {
+  test('threshold is 1 km', () => {
+    expect(APPROXIMATE_ACCURACY_METERS).toBe(1000);
+  });
+
+  test.each([
+    [false, 1001, true],
+    [false, 5000, true],
+    [false, 1000, false],
+    [false, 65, false],
+    [false, null, false],
+    [false, undefined, false],
+    [false, Number.NaN, false],
+    [false, Number.POSITIVE_INFINITY, false],
+    [true, 10, true],
+    [true, null, true],
+  ])(
+    'permission approximate=%p and accuracy %p -> %p',
+    (approximate, accuracyMeters, expected) => {
+      expect(isApproximateLocation({ approximate }, accuracyMeters)).toBe(
+        expected,
+      );
+    },
+  );
+
+  test('reduced permission marks the outcome approximate', async () => {
+    const fake = gateway();
+    fake.requestForegroundPermission.mockResolvedValue({
+      granted: true,
+      approximate: true,
+    });
+    await expect(acquireCurrentLocation(fake, () => {})).resolves.toEqual({
+      status: 'success',
+      coordinates,
+      approximate: true,
+    });
+  });
+
+  test('a fix worse than 1 km is approximate and accuracy is not passed on', async () => {
+    const fake = gateway();
+    fake.getCurrentPosition.mockResolvedValue({
+      ...coordinates,
+      accuracyMeters: 3000,
+    });
+    await expect(acquireCurrentLocation(fake, () => {})).resolves.toEqual({
+      status: 'success',
+      coordinates,
+      approximate: true,
+    });
+  });
+
+  test('a precise fix is not approximate', async () => {
+    const fake = gateway();
+    fake.getCurrentPosition.mockResolvedValue({
+      ...coordinates,
+      accuracyMeters: 30,
+    });
+    await expect(acquireCurrentLocation(fake, () => {})).resolves.toEqual({
+      status: 'success',
+      coordinates,
+      approximate: false,
+    });
+  });
 });

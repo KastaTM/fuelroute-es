@@ -285,6 +285,40 @@ test('granted location navigates to Results with optional query and no persisten
   expect(repo.save).not.toHaveBeenCalled();
   expect(screen.queryByText('40.42')).toBeNull();
   expect(Location.requestBackgroundPermissionsAsync).not.toHaveBeenCalled();
+  expect(screen.queryByText(/Tu ubicación es aproximada/)).toBeNull();
+});
+
+test('approximate iOS permission shows the warning without changing the query', async () => {
+  (Location.requestForegroundPermissionsAsync as jest.Mock).mockResolvedValue({
+    granted: true,
+    ios: { scope: 'whenInUse', accuracy: 'reduced' },
+  });
+  (Location.getCurrentPositionAsync as jest.Mock).mockResolvedValue({
+    coords: { latitude: 40.42, longitude: -3.7, accuracy: 4000 },
+  });
+  await showFlow();
+  await screen.findByText('Coche');
+  await fireEvent.press(screen.getByLabelText('Buscar cerca de mí'));
+  await fireEvent.press(screen.getByLabelText('Continuar con ubicación'));
+  expect(
+    await screen.findByText(
+      'Tu ubicación es aproximada: las distancias pueden variar varios km.',
+    ),
+  ).toBeTruthy();
+  expect(
+    await screen.findByText(
+      'No se han encontrado estaciones en el radio de búsqueda.',
+    ),
+  ).toBeTruthy();
+  const [params] = nearby.mock.calls[0];
+  expect(params).toEqual({
+    lat: 40.42,
+    lon: -3.7,
+    fuel: '01',
+    radius_km: 25,
+    consumption_l_100km: 6.5,
+    sort_by: 'recommended',
+  });
 });
 
 test('double continuation while permission is pending produces one GPS flow and one request', async () => {
