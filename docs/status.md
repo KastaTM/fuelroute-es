@@ -14,7 +14,7 @@ Fase 5b — Uso fuera de casa sin coste (Tailscale + EAS Update). Brief: [docs/p
 
 | Incremento | Rama | PR | Estado |
 |---|---|---|---|
-| A: decisiones (ADR-004) y Dependabot #17 y #20 | `chore/phase5b-decisions` | PR_A | En curso: ADR-004, ADR-002 y `PROJECT_CONTEXT.md` en el PR; propuesta sobre [#17](https://github.com/KastaTM/fuelroute-es/pull/17) y [#20](https://github.com/KastaTM/fuelroute-es/pull/20) pendiente de decisión del propietario |
+| A: decisiones (ADR-004) y Dependabot #17 y #20 | `chore/phase5b-decisions` | [#27](https://github.com/KastaTM/fuelroute-es/pull/27) | En curso: ADR-004, ADR-002 y `PROJECT_CONTEXT.md` en el PR; propuesta sobre [#17](https://github.com/KastaTM/fuelroute-es/pull/17) y [#20](https://github.com/KastaTM/fuelroute-es/pull/20) pendiente de decisión del propietario |
 | B: backend como servicio del equipo de casa | `phase5b/home-server` | — | Pendiente: hay que preguntar al propietario qué equipo hará de servidor |
 | C: la app sin Metro (EAS Update) | `phase5b/eas-update` | — | Pendiente |
 | D: ventana de datos antiguos según la cadencia de MITECO | `phase5b/stale-window` | — | Pendiente (depende de B) |
