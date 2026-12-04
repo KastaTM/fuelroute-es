@@ -34,6 +34,9 @@ const sortChoices: { value: NearbySort; label: string }[] = [
   { value: 'effective_cost', label: 'Coste efectivo' },
 ];
 
+const APPROXIMATE_LOCATION_WARNING =
+  'Tu ubicación es aproximada: las distancias pueden variar varios km.';
+
 const RECOMMENDED_EXPLANATION: Record<AppliedSort, string> = {
   effective_cost:
     'Menor coste estimado total, incluido el desplazamiento en línea recta.',
@@ -197,6 +200,11 @@ export default function ResultsScreen() {
               Resultados cercanos
             </Text>
             <ActionButton label="Volver a Inicio" onPress={goBack} />
+            {session?.approximateLocation ? (
+              <Text accessibilityRole="alert" style={styles.approximate}>
+                {APPROXIMATE_LOCATION_WARNING}
+              </Text>
+            ) : null}
             {session ? (
               <View style={styles.sortSection}>
                 <Text style={styles.sectionTitle}>Ordenar por</Text>
@@ -316,6 +324,7 @@ const styles = StyleSheet.create({
   },
   selectedSort: { borderWidth: 2, backgroundColor: '#e0f2fe' },
   note: { marginTop: 14, color: '#334155' },
+  approximate: { color: '#7c2d12', marginTop: 16 },
   stale: { color: '#7c2d12', marginBottom: 12 },
   error: { color: '#9f1239', marginBottom: 12 },
   card: {

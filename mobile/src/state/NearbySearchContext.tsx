@@ -18,6 +18,8 @@ import type { NearbySearchQuery, NearbySort } from '../domain/nearbyQuery';
 export interface NearbySearchSession {
   id: number;
   query: NearbySearchQuery;
+  // Only shown to the user; never sent to the backend.
+  approximateLocation: boolean;
 }
 
 interface NearbySearchContextValue {
@@ -33,7 +35,7 @@ interface NearbySearchContextValue {
     item: NearbyStation;
     freshness: Freshness;
   } | null;
-  beginSearch(query: NearbySearchQuery): void;
+  beginSearch(query: NearbySearchQuery, approximateLocation?: boolean): void;
   clearSearch(id: number): void;
   chooseSort(id: number, sortBy: NearbySort): void;
   storeResults(
@@ -61,15 +63,22 @@ export function NearbySearchProvider({ children }: { children: ReactNode }) {
     selectedResult: null,
   });
   const nextId = useRef(0);
-  const beginSearch = useCallback((query: NearbySearchQuery) => {
-    nextId.current += 1;
-    setFlow({
-      session: { id: nextId.current, query: { ...query } },
-      sortBy: 'recommended',
-      results: null,
-      selectedResult: null,
-    });
-  }, []);
+  const beginSearch = useCallback(
+    (query: NearbySearchQuery, approximateLocation = false) => {
+      nextId.current += 1;
+      setFlow({
+        session: {
+          id: nextId.current,
+          query: { ...query },
+          approximateLocation,
+        },
+        sortBy: 'recommended',
+        results: null,
+        selectedResult: null,
+      });
+    },
+    [],
+  );
   const clearSearch = useCallback((id: number) => {
     setFlow((current) =>
       current.session?.id === id

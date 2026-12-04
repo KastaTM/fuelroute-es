@@ -79,18 +79,27 @@ const response = {
   applied_sort: 'price' as const,
 };
 
-function Seed({ value }: { value: NearbySearchQuery }) {
+function Seed({
+  value,
+  approximate,
+}: {
+  value: NearbySearchQuery;
+  approximate: boolean;
+}) {
   const { beginSearch } = useNearbySearch();
   useEffect(() => {
-    beginSearch(value);
-  }, [beginSearch, value]);
+    beginSearch(value, approximate);
+  }, [beginSearch, value, approximate]);
   return <ResultsScreen />;
 }
 
-async function showResults(value: NearbySearchQuery = query) {
+async function showResults(
+  value: NearbySearchQuery = query,
+  approximate = false,
+) {
   return render(
     <NearbySearchProvider>
-      <Seed value={value} />
+      <Seed value={value} approximate={approximate} />
     </NearbySearchProvider>,
   );
 }
@@ -416,4 +425,26 @@ test('other sorts show no Recomendado explanation', async () => {
   await screen.findByText('Primera');
   expect(screen.queryByText(/Más barata por litro/)).toBeNull();
   expect(screen.queryByText(/Menor coste estimado total/)).toBeNull();
+});
+
+test('approximate location shows a non-blocking warning', async () => {
+  fetchNearby.mockResolvedValue(response);
+  await showResults(query, true);
+  expect(
+    screen.getByText(
+      'Tu ubicación es aproximada: las distancias pueden variar varios km.',
+    ),
+  ).toBeTruthy();
+  expect(await screen.findByText('Primera')).toBeTruthy();
+  expect(fetchNearby).toHaveBeenCalledWith(
+    { ...query, sort_by: 'recommended' },
+    expect.objectContaining({ signal: expect.any(Object) }),
+  );
+});
+
+test('precise location shows no approximate warning', async () => {
+  fetchNearby.mockResolvedValue(response);
+  await showResults();
+  expect(await screen.findByText('Primera')).toBeTruthy();
+  expect(screen.queryByText(/Tu ubicación es aproximada/)).toBeNull();
 });

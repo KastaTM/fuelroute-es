@@ -114,6 +114,8 @@ La búsqueda manual móvil se abre desde Inicio o después de un fallo de ubicac
 
 El botón «Ir» de las tarjetas de resultados (cercanos y manuales) y de los detalles abre Google Maps con la ruta en coche hasta la estación (`https://www.google.com/maps/dir/?api=1&destination=<lat>,<lon>&travelmode=driving`). Solo se envían las coordenadas de la estación, nunca la ubicación del usuario. En iOS abre la app de Google Maps si está instalada y, si no, la web; no requiere configuración en `app.json`. Si la estación no tiene coordenadas válidas, el botón aparece deshabilitado con una explicación.
 
+Si la ubicación es aproximada, los resultados cercanos muestran «Tu ubicación es aproximada: las distancias pueden variar varios km» sin bloquear la búsqueda. Se considera aproximada si el permiso solo da ubicación aproximada (iOS 14+ con «Ubicación precisa» desactivada, `ios.accuracy = 'reduced'`; Android `coarse`) o si el radio de incertidumbre de la posición (`coords.accuracy`) supera 1000 m. Esa marca solo se muestra en la app: no se envía al backend ni se guarda.
+
 ### Vehículo local (incremento 4.2)
 
 Inicio carga un único vehículo activo desde AsyncStorage. Si no existe, ofrece «Configurar vehículo»; «Mi vehículo» permite crearlo o editarlo. Se guarda bajo la clave versionada `fuelroute.vehicle.v1` como JSON con versión 1. La lectura y la escritura validan el vehículo; un registro incompatible no se borra automáticamente. AsyncStorage no cifra los datos, por lo que aquí solo se guardan los campos del vehículo y nunca credenciales, ubicación o búsquedas.
