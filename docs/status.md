@@ -8,9 +8,23 @@ FuelRoute ES: app móvil personal para localizar y comparar gasolineras en Espa�
 
 ## FASE ACTIVA
 
-Fase 5 — «Ir» con Google Maps, robustez de la búsqueda y cierre del flujo MVP en iPhone. Brief: [docs/phases/06-brief.md](phases/06-brief.md), abierta por el orquestador el 29/11/2026.
+Fase 5b — Uso fuera de casa sin coste (Tailscale + EAS Update). Brief: [docs/phases/07-brief.md](phases/07-brief.md), abierta por el orquestador el 04/12/2026.
 
-## INCREMENTOS DEL BRIEF 06
+## INCREMENTOS DEL BRIEF 07
+
+| Incremento | Rama | PR | Estado |
+|---|---|---|---|
+| A: decisiones (ADR-004) y Dependabot #17 y #20 | `chore/phase5b-decisions` | [#27](https://github.com/KastaTM/fuelroute-es/pull/27) | En curso: ADR-004, ADR-002 y `PROJECT_CONTEXT.md` en el PR; propuesta sobre [#17](https://github.com/KastaTM/fuelroute-es/pull/17) y [#20](https://github.com/KastaTM/fuelroute-es/pull/20) pendiente de decisión del propietario |
+| B: backend como servicio del equipo de casa | `phase5b/home-server` | — | Pendiente: hay que preguntar al propietario qué equipo hará de servidor |
+| C: la app sin Metro (EAS Update) | `phase5b/eas-update` | — | Pendiente |
+| D: ventana de datos antiguos según la cadencia de MITECO | `phase5b/stale-window` | — | Pendiente (depende de B) |
+| E: smoke fuera de casa, runbook e informe | `phase5b/close` | — | Pendiente |
+
+## FASE 5 (PENDIENTE DE CIERRE POR EL ORQUESTADOR)
+
+Brief [06](phases/06-brief.md), informe [06-report.md](phases/06-report.md) y revisión [06-review.md](phases/06-review.md). El [PR #26](https://github.com/KastaTM/fuelroute-es/pull/26) (incremento F) está fusionado en `main` (`a621fd9`, CI en success, run 47414701090). El brief 07 la da por aprobada; falta que el orquestador la registre como cerrada.
+
+### Incrementos del brief 06
 
 | Incremento | Rama | PR | Estado |
 |---|---|---|---|
@@ -20,7 +34,7 @@ Fase 5 — «Ir» con Google Maps, robustez de la búsqueda y cierre del flujo M
 | Formato de números (petición del propietario, 30/11) | `phase5/number-format` | [#22](https://github.com/KastaTM/fuelroute-es/pull/22) → `main` (`24b8e7b`) | Verificado: fusionado con CI en success; revisión del `revisor` sin bloqueantes; comprobación en el iPhone |
 | D: orden «Recomendado» | `phase5/recommended-sort` | [#23](https://github.com/KastaTM/fuelroute-es/pull/23) → `main` (`a9e12ce`) | Verificado: fusionado con CI en success; revisión del `revisor` sin bloqueantes; comprobación en el iPhone |
 | E: aviso de ubicación aproximada (H3) | `phase5/approximate-location` | [#25](https://github.com/KastaTM/fuelroute-es/pull/25) → `main` (`ba73447`) | Verificado: fusionado con CI en success; revisión del `revisor` sin bloqueantes; comprobación en el iPhone |
-| F: smoke final e informe | `phase5/close` | [#26](https://github.com/KastaTM/fuelroute-es/pull/26) | Smoke sobre `ba73447` verificado ([phase5-smoke.md](phase5-smoke.md)); informe en [06-report.md](phases/06-report.md). Pendiente: merge del propietario y cierre por el orquestador |
+| F: smoke final e informe | `phase5/close` | [#26](https://github.com/KastaTM/fuelroute-es/pull/26) → `main` (`a621fd9`) | Verificado: fusionado con CI en success; smoke sobre `ba73447` ([phase5-smoke.md](phase5-smoke.md)); informe en [06-report.md](phases/06-report.md) |
 
 ## FASE 4 (CERRADA)
 
@@ -38,6 +52,8 @@ Brief [05](phases/05-brief.md), informe [05-report.md](phases/05-report.md) y re
 
 ## DECISIONES RECIENTES
 
+- 2026-11-29 (documentada el 04/12 en la fase 5b): uso exclusivamente personal y coste 0 €, sin App Store; la app se carga en Expo Go desde EAS Update y el backend corre en un equipo de casa accesible por Tailscale ([ADR-004](decisions/004-uso-fuera-de-casa.md)).
+
 - 2026-11-28: iOS es la plataforma prioritaria ([ADR-002](decisions/002-ios-plataforma-prioritaria.md)).
 - 2026-11-28: flujo de agentes v2 ([docs/governance.md](governance.md)).
 - 2026-11-28: excepción A0 (parches de SDK 57) y adelanto de C (SDK 58) antes de B, aprobados por el propietario.
@@ -52,10 +68,11 @@ Brief [05](phases/05-brief.md), informe [05-report.md](phases/05-report.md) y re
 
 - Hallazgos del smoke: H1 y H4 corregidos en el [PR #11](https://github.com/KastaTM/fuelroute-es/pull/11). **Prioridad 5.0 de la fase 5:** el refresco de la caché es síncrono al caducar, así que tras 10 min de inactividad la primera búsqueda cercana depende de la latencia de MITECO: entre 24 y 33 s el 28/11, ~3 s el 29/11 (re-smoke S4). H2 y H3 pasan a la fase 5.
 
-- No hay ningún gasto autorizado: ni Apple Developer Program, ni EAS de pago, ni alojamiento.
+- No hay ningún gasto autorizado: ni Apple Developer Program, ni EAS de pago, ni alojamiento, ni dominio ([ADR-004](decisions/004-uso-fuera-de-casa.md)).
+- Fase 5b: EAS Update con Expo Go en iOS sin verificar (si no carga, la fase queda bloqueada); disponibilidad del equipo de casa (R19); atadura al SDK de Expo Go (R7).
 - Quedan avisos moderados de npm (`glob` y `minimatch`, a través de `@expo/*`) sin corrección compatible.
 - Las reglas `deny` de `.claude/settings.json` bloquean `gh pr merge` en las ramas que contienen el archivo, así que el merge de los PR contra `main` lo tiene que hacer el propietario. Esa protección no se ha modificado.
 
 ## PRÓXIMA ACCIÓN
 
-Merge del PR de F por el propietario; después, el orquestador revisa [06-report.md](phases/06-report.md) y cierra la fase 5.
+Incremento A de la fase 5b: decisión del propietario sobre #17 y #20 y merge del PR de A. Después, plan del incremento B (antes, el propietario indica qué equipo hará de servidor).
