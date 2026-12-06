@@ -122,6 +122,91 @@ Inicio carga un único vehículo activo desde AsyncStorage. Si no existe, ofrece
 
 El combustible se elige del catálogo `GET /fuels` usando el cliente HTTP existente. El ID se conserva como texto, incluidos ceros iniciales. El catálogo stale sigue siendo seleccionable y se señala como antiguo. Los errores de lectura, escritura y catálogo ofrecen mensajes aptos para usuario y reintento cuando corresponde.
 
+## Servidor en casa con Tailscale
+
+Para usar la app fuera de casa, el backend corre en este PC Windows y solo se alcanza por la red privada de [Tailscale](https://tailscale.com/) (plan Personal, gratuito). No se expone a Internet ni escucha en la LAN ([ADR-004](docs/decisions/004-uso-fuera-de-casa.md)). Funciona mientras el PC esté encendido, sin suspender y con la sesión de Windows iniciada.
+
+### 1. Instalar Tailscale (lo hace el propietario)
+
+1. **En el PC.** Instala Tailscale para Windows desde <https://tailscale.com/download>. Inicia sesión con tu cuenta. Al instalarse arranca como servicio con Windows.
+2. **En el iPhone.** Instala Tailscale desde la App Store e inicia sesión con la **misma cuenta**. Activa la VPN.
+3. **Comprobación.** `tailscale ip -4` debe devolver una dirección `100.x.y.z`. `tailscale status` muestra el nombre MagicDNS del PC. No versiones ni pegues esa IP ni ese nombre.
+
+### 2. Arrancar el backend a mano
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/serve.ps1
+```
+
+`serve.ps1` ejecuta `uv run --locked python -m fuelroute.server` desde `backend/`, en el puerto 8000 (`-Port` para cambiarlo).
+
+- **Dirección.** El lanzador obtiene la IP de Tailscale en tiempo de ejecución con `tailscale ip -4`. Solo admite el rango `100.64.0.0/10` y escucha únicamente en esa dirección, así que `http://127.0.0.1:8000` y la IP de la LAN no responden.
+- **Logs.** Mantiene `--no-access-log` (sin `lat`, `lon` ni IP del teléfono) y el logging INFO de la fase 5. Tapa cualquier IP en los logs.
+- **Sin Tailscale.** Si falta Tailscale, está parado o sin sesión iniciada, termina con código 3 y un mensaje como `ERROR: No se encuentra Tailscale. Instálalo e inicia sesión…`.
+
+### 3. Arranque automático al iniciar sesión
+
+> Estos scripts **cambian la configuración del sistema**: los ejecuta el propietario o se ejecutan con su aprobación expresa.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/install-server-task.ps1 -StartNow
+```
+
+- **Qué registra.** Una tarea programada «FuelRoute ES backend» del usuario actual. Se ejecuta **al iniciar sesión en Windows**, sin elevación y sin guardar ninguna contraseña. Lanza `serve.ps1 -Supervise` en una ventana oculta.
+- **Supervisor.** Espera a que Tailscale tenga IP (reintenta cada 15 s) y relanza el backend 10 s después de que termine. Si se relanza más de 5 veces en 10 min, espera 5 min.
+- **Ajustes de la tarea.** Sin límite de tiempo, funciona con batería, admite una sola instancia y hace 3 reinicios cada minuto si falla el propio supervisor.
+- **Confirmación.** El script pide confirmación antes de registrar la tarea.
+- **Acceso denegado.** Si Windows responde «Acceso denegado», ejecútalo en una PowerShell abierta como administrador.
+
+Tras un reinicio hay que iniciar sesión en Windows para que arranque la tarea: se usa el disparador «al iniciar sesión» porque el de «al iniciar el sistema» exige ejecutarla como SYSTEM o guardar la contraseña, y `uv` vive en el perfil del usuario.
+
+Para deshacerlo, este script detiene y borra la tarea y para los procesos del backend que queden:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/uninstall-server-task.ps1
+```
+
+Comprobar el estado: `Get-ScheduledTask -TaskName 'FuelRoute ES backend'`. Arrancar o parar a mano: `Start-ScheduledTask` / `Stop-ScheduledTask` con el mismo `-TaskName`.
+
+### 4. Logs
+
+Los logs están en `%LOCALAPPDATA%\FuelRouteES\logs`, fuera del repositorio:
+
+- `server.log`: backend y uvicorn, rotado a 1 MB con 3 copias, unos 4 MB como máximo.
+- `supervisor.log`: arranques y reinicios. Pasa a `.1` al superar 1 MB.
+
+No contienen coordenadas. Cualquier IP queda tapada como `<ip>`, también en los errores con traza y en los avisos de otras librerías. Para borrarlos, elimina la carpeta. Para ver el final:
+
+```powershell
+Get-Content "$env:LOCALAPPDATA\FuelRouteES\logs\server.log" -Tail 30
+```
+
+### 5. Firewall (solo si hace falta y con aprobación)
+
+Si `/health` no responde desde el iPhone con Tailscale activo, añade una regla de entrada limitada a la interfaz y al rango de Tailscale. Hay que ejecutarla en una PowerShell de administrador:
+
+```powershell
+New-NetFirewallRule -DisplayName 'FuelRoute ES backend (Tailscale)' -Direction Inbound -Protocol TCP -LocalPort 8000 -InterfaceAlias 'Tailscale' -RemoteAddress 100.64.0.0/10 -Action Allow
+```
+
+Para deshacerla: `Remove-NetFirewallRule -DisplayName 'FuelRoute ES backend (Tailscale)'`. El perfil de red de la LAN no hay que cambiarlo, porque el backend no escucha en ella.
+
+### 6. Energía (solo documentado)
+
+- **Suspendido o apagado.** Con el PC suspendido o apagado, la app no funciona fuera de casa. Hoy el PC no queda encendido de forma continua.
+- **Encendido continuo.** Para dejarlo siempre encendido: `powercfg /change standby-timeout-ac 0` desactiva la suspensión con corriente. Para volver atrás, `powercfg /change standby-timeout-ac <minutos>` con el valor que tenías, que puedes ver en Configuración → Sistema → Inicio/apagado. Tenerlo encendido 24/7 tiene un coste eléctrico.
+- **Cortes de luz.** Para que el PC vuelva a arrancar tras un corte, algunas BIOS tienen la opción *Restore on AC power loss*. Aun así, hace falta iniciar sesión en Windows.
+- **Actualizaciones de Windows.** Pueden reiniciar el PC. La tarea vuelve a arrancar al iniciar sesión.
+
+### 7. Prueba desde el iPhone
+
+Con **datos móviles**, el Wi‑Fi desactivado y Tailscale activo, abre en Safari `http://<nombre-MagicDNS>:8000/health`. Debe devolver `{"status":"ok"}`. Si no responde, comprueba lo siguiente:
+
+- Que el PC está encendido y con la sesión iniciada.
+- Que `tailscale status` muestra los dos dispositivos.
+- El final de `server.log`.
+- La regla de firewall del punto 5.
+
 ## Spike MITECO
 
 Desde `backend/`, ejecutar voluntariamente:
