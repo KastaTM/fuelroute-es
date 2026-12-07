@@ -198,6 +198,28 @@ Para deshacerla: `Remove-NetFirewallRule -DisplayName 'FuelRoute ES backend (Tai
 - **Cortes de luz.** Para que el PC vuelva a arrancar tras un corte, algunas BIOS tienen la opción *Restore on AC power loss*. Aun así, hace falta iniciar sesión en Windows.
 - **Actualizaciones de Windows.** Pueden reiniciar el PC. La tarea vuelve a arrancar al iniciar sesión.
 
+### Medir la cadencia de MITECO (fase 5b, incremento D)
+
+Cada descarga de estaciones deja en `server.log` la marca temporal que devuelve MITECO y una huella de los precios: `miteco fetch … reported_at=<Fecha ISO> prices_sha=<12 hex>`.
+- La huella es un hash de (estación, producto, precio): solo cambia cuando cambian los precios.
+- Sin coordenadas, direcciones ni IDs.
+
+Para tener datos aunque no uses la app, deja una sonda en una terminal mientras el PC está encendido:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/probe-miteco.ps1
+```
+
+La sonda consulta cada 15 min el backend con una búsqueda fija y pública: Madrid, Gasolina 95 E5. Se para con Ctrl+C.
+
+Para ver el resumen:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/probe-miteco.ps1 -Report
+```
+
+Muestra las descargas, los cambios de precios y de fecha, las horas cubiertas (sin contar los huecos de más de 30 min) y el intervalo entre cambios. Hay que ejecutarlo desde tu terminal: lee el log real de la tarea.
+
 ### 7. Prueba desde el iPhone
 
 Con **datos móviles**, el Wi‑Fi desactivado y Tailscale activo, abre en Safari `http://<nombre-MagicDNS>:8000/health`. Debe devolver `{"status":"ok"}`. Si no responde, comprueba lo siguiente:
