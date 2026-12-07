@@ -20,3 +20,18 @@ Revisor: `revisor` con `sonnet`, sobre `aedef18`. Ejecutó `scripts/check.ps1 -O
 | R10 | Nota | `mobile/tsconfig.json` | Cambio local sin commitear (lo añade `expo start`), fuera del PR | Confirmado: no está en el diff | Sin acción |
 
 Bloqueantes: ninguno.
+
+## Incremento C — [PR #29](https://github.com/KastaTM/fuelroute-es/pull/29) (`phase5b/eas-update`)
+
+Revisor: `revisor` con `sonnet`, sobre `7d2ae58`. Ejecutó `scripts/check.ps1 -Only mobile` (VERIFICADO) y `gh pr checks 29` (backend, mobile y security en pass). No ejecutó `publish-update.ps1` ni `eas update`, ni leyó `.env*`.
+
+| ID | Severidad | Archivo | Hallazgo | Verificación del ejecutor | Resolución |
+|---|---|---|---|---|---|
+| R1 | Corregir antes de cierre | `scripts/publish-update.ps1` (sesión de EAS) | `whoami \| Select-Object -First 1` cortaba el pipeline: `$LASTEXITCODE` no era fiable y un «Not logged in» por stdout pasaba el control | Confirmado por lectura | Se captura toda la salida antes de leer `$LASTEXITCODE` y se rechaza «Not logged in». Comprobado: `code=0 first=kastatm` |
+| R2 | Nota | README y `publish-update.ps1` | Con `--environment production`, no está comprobado si una `EXPO_PUBLIC_API_URL` del entorno de EAS ganaría a la del proceso | `eas update` informó de que el entorno `production` de EAS no tiene variables; el `expo export` local con la variable del proceso llevaba el nombre MagicDNS | README: no definir esa variable en EAS. C2 (búsqueda con datos móviles) lo confirmará en el update de `main` |
+| R3 | Nota | `scripts/publish-update.ps1` | La salida de `eas update` se muestra al final, sin progreso en vivo | Confirmado | Aceptado: hace falta para tapar el host |
+| R4 | Nota | `scripts/publish-update.ps1` | `tailscale status --json` sin control de errores | Confirmado | `try/catch` con un mensaje claro |
+| R5 | Nota | README | Límites del plan Free y cambio de Expo Go de mayo de 2026 tomados de expo.dev, no verificables desde el repo | Fuentes: expo.dev/pricing y el changelog de Expo de mayo de 2026 (investigación del 07/12) | Sin acción |
+| R6 | Nota | `mobile/tsconfig.json` | Cambio local de `expo start` fuera del PR | Confirmado | Restaurarlo antes de C1 (el script lo exige) |
+
+Bloqueantes: ninguno.

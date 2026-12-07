@@ -233,7 +233,8 @@ El script hace lo siguiente:
 5. **Publicación.** Publica en el canal `production`, solo para iOS, con el mensaje `main <sha>: <asunto del commit>`, y muestra el ID del grupo del update.
 
 Sobre la URL de la API:
-- Solo se define para ese proceso: no se escribe en ningún archivo y tiene prioridad sobre `mobile/.env.local`.
+- Solo se define para ese proceso: no se escribe en ningún archivo y tiene prioridad sobre `mobile/.env.local` (comprobado con un `expo export` local).
+- No definas `EXPO_PUBLIC_API_URL` en el entorno `production` de EAS. Hoy ese entorno no tiene variables (`eas update` lo indica al publicar) y no se ha comprobado cuál ganaría frente a la del proceso.
 - **Queda dentro del bundle publicado.** Es aceptable porque solo se alcanza dentro de la tailnet.
 - No se versiona. En la consola sale tapada como `<api-host>`.
 

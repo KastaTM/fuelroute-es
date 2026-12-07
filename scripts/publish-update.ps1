@@ -72,12 +72,15 @@ try {
     Write-Host '==> Comprobando la sesión de EAS' -ForegroundColor Cyan
     Push-Location $mobileDir
     try {
-        $who = npx.cmd --yes eas-cli@latest whoami 2>$null | Select-Object -First 1
+        # Capture everything first: cutting the pipeline short would leave
+        # $LASTEXITCODE unreliable in Windows PowerShell 5.1.
+        $whoLines = @(npx.cmd --yes eas-cli@latest whoami 2>$null)
         $whoCode = $LASTEXITCODE
     } finally {
         Pop-Location
     }
-    if ($whoCode -ne 0 -or -not $who) {
+    $who = if ($whoLines.Count -gt 0) { [string]$whoLines[0] } else { '' }
+    if ($whoCode -ne 0 -or -not $who.Trim() -or $who -match 'Not logged in') {
         Stop-WithError 'EAS CLI no tiene sesión iniciada. Ejecuta (lo hace el propietario): cd mobile; npx.cmd eas-cli@latest login'
     }
     Write-Host ('Cuenta de EAS: {0}' -f $who)
@@ -92,7 +95,11 @@ try {
     if (-not $ApiUrl) {
         $tailscale = Get-TailscalePath
         if (-not $tailscale) { Stop-WithError 'No se encuentra Tailscale. Instálalo o pasa -ApiUrl.' }
-        $status = & $tailscale status --json | ConvertFrom-Json
+        try {
+            $status = (& $tailscale status --json) -join "`n" | ConvertFrom-Json
+        } catch {
+            Stop-WithError 'No se pudo leer `tailscale status --json` (¿Tailscale en marcha?). Pasa -ApiUrl.'
+        }
         $dnsName = if ($status -and $status.Self) { [string]$status.Self.DNSName } else { '' }
         $dnsName = $dnsName.TrimEnd('.')
         if (-not $dnsName) { Stop-WithError 'Tailscale no devuelve el nombre MagicDNS del PC (¿sesión iniciada y MagicDNS activo?). Pasa -ApiUrl.' }
