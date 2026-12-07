@@ -210,7 +210,10 @@ Para tener datos aunque no uses la app, deja una sonda en una terminal mientras 
 powershell -ExecutionPolicy Bypass -File scripts/probe-miteco.ps1
 ```
 
-La sonda consulta cada 15 min el backend con una búsqueda fija y pública: Madrid, Gasolina 95 E5. Se para con Ctrl+C.
+La sonda consulta cada 15 min el backend con una búsqueda fija y pública: Madrid (`4354`, el ID de MITECO, no el código del INE) y Gasolina 95 E5. Se para con Ctrl+C.
+
+- **Cuándo deja línea en el log.** Solo cuando la caché de esa búsqueda tiene más de 10 min, por eso se consulta cada 15. Con la caché fresca, la consulta es un `hit` y no deja línea `miteco fetch`.
+- **Qué mide.** Los precios de un municipio, no el listado nacional que usa la búsqueda cercana. Las búsquedas reales de la app añaden también líneas del listado nacional (`operation=stations`).
 
 Para ver el resumen:
 
@@ -218,7 +221,7 @@ Para ver el resumen:
 powershell -ExecutionPolicy Bypass -File scripts/probe-miteco.ps1 -Report
 ```
 
-Muestra las descargas, los cambios de precios y de fecha, las horas cubiertas (sin contar los huecos de más de 30 min) y el intervalo entre cambios. Hay que ejecutarlo desde tu terminal: lee el log real de la tarea.
+Muestra las descargas, los cambios de precios y de fecha, y las horas cubiertas (sin contar los huecos de más de 30 min). También da el intervalo entre cambios, calculado solo entre cambios consecutivos sin huecos de por medio. Un cambio detectado justo después de un hueco se cuenta aparte, porque no se sabe cuándo ocurrió. Se puede ejecutar con el backend en marcha. Hay que ejecutarlo desde tu terminal: lee el log real de la tarea.
 
 ### 7. Prueba desde el iPhone
 
