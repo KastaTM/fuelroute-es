@@ -35,6 +35,18 @@
           "isAndroidForegroundServiceEnabled": false
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "a1254663-8f27-4748-9265-71bd33aa011c"
+      }
+    },
+    "owner": "kastatm",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/a1254663-8f27-4748-9265-71bd33aa011c"
+    }
   }
 }

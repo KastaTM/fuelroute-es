@@ -207,6 +207,49 @@ Con **datos móviles**, el Wi‑Fi desactivado y Tailscale activo, abre en Safar
 - El final de `server.log`.
 - La regla de firewall del punto 5.
 
+## Publicar la app con EAS Update
+
+Fuera de casa, la app se abre en Expo Go desde [EAS Update](https://docs.expo.dev/eas-update/introduction/) (plan Free: 1000 usuarios activos al mes y 100 GiB de tráfico), sin Metro ([ADR-004](docs/decisions/004-uso-fuera-de-casa.md)). El proyecto de EAS es `@kastatm/fuelroute-es`: `mobile/app.json` guarda su `projectId`, el `owner`, `runtimeVersion` (política `appVersion`, hoy `0.0.0`) y `updates.url`. `eas update:configure` exige `expo-updates`, así que está instalado aunque la app solo corra en Expo Go.
+
+### Requisitos
+
+- **Sesión en EAS**, que inicia el propietario. Desde `mobile/`, ejecuta `npx.cmd eas-cli@latest login` y compruébalo con `npx.cmd eas-cli@latest whoami`. Expo Go en el iPhone tiene que usar la misma cuenta: desde mayo de 2026, Expo Go solo carga updates de proyectos de tu cuenta.
+- **Tailscale activo** en el PC, con MagicDNS. El backend tiene que estar en marcha (sección anterior) para que la app funcione.
+
+### Publicar
+
+Desde la raíz del repositorio, en `main` actualizado y con el árbol limpio:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/publish-update.ps1
+```
+
+El script hace lo siguiente:
+
+1. **Git.** Comprueba que el árbol está limpio y que estás en `main`, igual a `origin/main`. `expo start` reescribe `mobile/tsconfig.json`: antes de publicar, `git restore mobile/tsconfig.json`.
+2. **EAS.** Comprueba la sesión con `eas whoami`.
+3. **Checks.** Ejecuta `scripts/check.ps1 -Only mobile`.
+4. **URL de la API.** Calcula `EXPO_PUBLIC_API_URL = http://<nombre MagicDNS del PC>:8000` a partir de `tailscale status --json`. Con `-ApiUrl` puedes indicar otra.
+5. **Publicación.** Publica en el canal `production`, solo para iOS, con el mensaje `main <sha>: <asunto del commit>`, y muestra el ID del grupo del update.
+
+Sobre la URL de la API:
+- Solo se define para ese proceso: no se escribe en ningún archivo y tiene prioridad sobre `mobile/.env.local` (comprobado con un `expo export` local).
+- No definas `EXPO_PUBLIC_API_URL` en el entorno `production` de EAS. Hoy ese entorno no tiene variables (`eas update` lo indica al publicar) y no se ha comprobado cuál ganaría frente a la del proceso.
+- **Queda dentro del bundle publicado.** Es aceptable porque solo se alcanza dentro de la tailnet.
+- No se versiona. En la consola sale tapada como `<api-host>`.
+
+Solo se publica para iOS: el destino es Expo Go en el iPhone ([ADR-002](docs/decisions/002-ios-plataforma-prioritaria.md)), y sin `--platform` el export también intentaría web y fallaría porque falta `react-native-web`.
+
+No se publica desde CI, porque haría falta un `EXPO_TOKEN` en GitHub.
+
+### Abrir el update en el iPhone
+
+Hace falta Expo Go con la sesión de la cuenta del proyecto. Abre Expo Go y elige **fuelroute-es** en su pantalla de inicio: se carga el último update del canal, sin Metro. Comprobado el 07/12/2026.
+
+Al reabrir la app, Expo Go descarga el update más reciente.
+
+Si Expo Go pasa a un SDK nuevo, la app deja de abrir hasta actualizar el proyecto y publicar otra vez ([ADR-002](docs/decisions/002-ios-plataforma-prioritaria.md)).
+
 ## Spike MITECO
 
 Desde `backend/`, ejecutar voluntariamente:
