@@ -35,3 +35,19 @@ Revisor: `revisor` con `sonnet`, sobre `7d2ae58`. Ejecutó `scripts/check.ps1 -O
 | R6 | Nota | `mobile/tsconfig.json` | Cambio local de `expo start` fuera del PR | Confirmado | Restaurarlo antes de C1 (el script lo exige) |
 
 Bloqueantes: ninguno.
+
+## Hallazgo posterior al merge de B (07/12/2026): log de la tarea
+
+Durante la prueba de C en el iPhone, el ejecutor creyó que el backend lanzado por la tarea programada no escribía en `server.log`: su sesión no veía líneas nuevas y el archivo no aparecía abierto por ningún proceso.
+
+**Causa:** artefacto del sandbox de la sesión del ejecutor, no un fallo del backend. El primer `server.log` lo creó un arranque manual lanzado desde ese sandbox (B1), y desde entonces la sesión ve una copia privada del archivo. El archivo tiene un permiso extra de un SID de AppContainer (`S-1-15-3-…`) que los demás logs no tienen.
+
+**Comprobación** (diagnóstico temporal, ya revertido): el propio proceso de la tarea informó de lo que ve en el archivo real.
+- `RotatingFileHandler` configurado con la ruta correcta.
+- `size=26965 lines=208 raw_ipv4=0 serving=10 stations=45`, frente a las 113 líneas que veía la sesión.
+
+**Consecuencias:**
+- La evidencia de B2 «`server.log`: 0 IPv4 sin tapar» se leyó de la copia del sandbox. Ahora queda **verificada sobre el archivo real**: 0 IPv4 en 208 líneas.
+- Para leer el log real de la tarea, hay que hacerlo desde una terminal del propietario, no desde la sesión del ejecutor.
+
+No hace falta corregir el código.
