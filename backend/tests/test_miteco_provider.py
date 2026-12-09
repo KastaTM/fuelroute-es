@@ -154,6 +154,76 @@ def test_fetch_log_has_timings_but_no_path_or_ids(
     assert BASE_URL not in message
 
 
+def _fetch_message(payload: object, caplog: pytest.LogCaptureFixture) -> str:
+    product = FuelProduct("1", "Gasolina 95 E5", "G95E5")
+    transport = httpx.MockTransport(lambda _: response(payload))
+    caplog.clear()
+    with (
+        httpx.Client(transport=transport) as client,
+        caplog.at_level(logging.INFO, logger="fuelroute.providers.miteco"),
+    ):
+        MitecoFuelPriceProvider(client).get_stations_for_municipality_product(
+            "8110", product
+        )
+    [record] = caplog.records
+    return record.getMessage()
+
+
+def _with_first_price(payload: dict[str, Any], price: str) -> dict[str, Any]:
+    changed = json.loads(json.dumps(payload))
+    changed["ListaEESSPrecio"][0]["PrecioProducto"] = price
+    return cast(dict[str, Any], changed)
+
+
+def test_station_fetch_log_has_source_time_and_prices_fingerprint(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    payload = fixture("miteco_ceuta_product.json")["response"]
+    message = _fetch_message(payload, caplog)
+    assert " items=1 reported_at=2026-09-25T20:27:10 prices_sha=" in message
+    fingerprint = message.rsplit("prices_sha=", 1)[1]
+    assert len(fingerprint) == 12
+    assert int(fingerprint, 16) >= 0
+    # Coordinates, addresses and the municipality ID stay out of the log.
+    assert "8110" not in message
+    assert "35," not in message
+
+
+def test_prices_fingerprint_changes_only_with_prices(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    payload = fixture("miteco_ceuta_product.json")["response"]
+    first = _fetch_message(payload, caplog).rsplit("prices_sha=", 1)[1]
+    again = dict(payload, Fecha="26/09/2026 08:00:00")
+    second = _fetch_message(again, caplog)
+    assert "reported_at=2026-09-26T08:00:00" in second
+    assert second.rsplit("prices_sha=", 1)[1] == first
+    changed = _with_first_price(payload, "1,699")
+    assert _fetch_message(changed, caplog).rsplit("prices_sha=", 1)[1] != first
+
+
+def test_station_fetch_log_without_fecha_reports_none(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    payload = dict(fixture("miteco_ceuta_product.json")["response"], Fecha=None)
+    assert " reported_at=none prices_sha=" in _fetch_message(payload, caplog)
+
+
+def test_catalog_fetch_log_has_no_source_fields(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    catalogs = fixture("miteco_catalogs.json")
+    transport = httpx.MockTransport(lambda _: response(catalogs["products"]))
+    with (
+        httpx.Client(transport=transport) as client,
+        caplog.at_level(logging.INFO, logger="fuelroute.providers.miteco"),
+    ):
+        MitecoFuelPriceProvider(client).get_products()
+    [record] = caplog.records
+    assert "reported_at=" not in record.getMessage()
+    assert "prices_sha=" not in record.getMessage()
+
+
 def test_configure_logging_shows_info_lines_once() -> None:
     from app import _FuelRouteLogHandler, configure_logging
 

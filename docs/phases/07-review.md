@@ -51,3 +51,21 @@ Durante la prueba de C en el iPhone, el ejecutor creyó que el backend lanzado p
 - Para leer el log real de la tarea, hay que hacerlo desde una terminal del propietario, no desde la sesión del ejecutor.
 
 No hace falta corregir el código.
+
+## Incremento D, fase 1 — [PR #31](https://github.com/KastaTM/fuelroute-es/pull/31) (`phase5b/stale-window`)
+
+Revisor: `revisor` con `sonnet`, sobre `5fa1174`. Ejecutó `check.ps1 -Only backend` (VERIFICADO) y `-Report` con un log sintético. No tocó la sonda real.
+
+| ID | Severidad | Archivo | Hallazgo | Verificación del ejecutor | Resolución |
+|---|---|---|---|---|---|
+| R1 | Bloqueante | `scripts/probe-miteco.ps1` | `28079` es el código del INE de Madrid, no el ID de MITECO | Confirmado: la sonda corta dio HTTP 502. `/municipalities?province_id=28` → Madrid es `4354`, con 230 estaciones de G95E5 | ID `4354`. Sonda corta tras el cambio: HTTP 200 dos veces |
+| R2 | Bloqueante | `scripts/probe-miteco.ps1` (`-Report`) | `ReadAllLines` falla mientras el backend tiene `server.log` abierto | Reproducido por el revisor | Lectura con `FileShare.ReadWrite`. Probado con el log abierto en escritura |
+| R3 | Corregir antes de cierre | `scripts/probe-miteco.ps1` | Los cambios tras un hueco entraban en los intervalos | Confirmado | Se cuentan aparte. Los intervalos se calculan solo dentro de tramos continuos. Probado: 4 cambios observados y 1 tras hueco; intervalos de 30 y 15 min |
+| R4 | Corregir antes de cierre | sonda | Mide un municipio, no el listado nacional | Confirmado | Limitación documentada en el README y en el informe de D. Las búsquedas reales de la app añaden líneas `operation=stations` |
+| R5 | Nota | `provider.py` | El hash se calcula siempre (unos 2 ms con 46 000 filas) | Estimación del revisor | Sin acción |
+| R6 | Nota | `test_miteco_provider.py` | Las aserciones de privacidad del test son mínimas | Confirmado | Sin acción: el formato del mensaje solo admite `reported_at` y `prices_sha` |
+| R7 | Nota | `docs/status.md` | Quedaba el marcador `PR_D` | Confirmado | Enlace al #31 |
+| R8 | Limitación aceptable | `-Report` | En el cambio de hora, un hueco negativo sumaba a las horas cubiertas | Confirmado | Un hueco ≤ 0 cuenta como hueco |
+| R9 | Nota | README | Faltaba decir que una consulta con la caché fresca no deja línea | Confirmado | Añadido |
+
+Bloqueantes: ninguno abierto.

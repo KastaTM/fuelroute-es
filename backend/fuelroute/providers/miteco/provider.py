@@ -1,5 +1,6 @@
 """Synchronous MITECO HTTP provider; its client lifecycle belongs to the caller."""
 
+import hashlib
 import logging
 import math
 import re
@@ -47,6 +48,28 @@ def _item_count(value: object) -> int:
     if isinstance(value, tuple):
         return len(value)
     return 0
+
+
+def prices_fingerprint(batch: StationBatch) -> str:
+    """Short hash of (station, product, price): changes only when prices change.
+
+    Used to measure MITECO's real publication cadence (brief 07, D). It has no
+    coordinates, addresses or municipality IDs.
+    """
+    rows = sorted(
+        f"{station.id}|{price.product.id}|{price.price_eur_l}"
+        for station in batch.stations
+        for price in station.prices
+    )
+    return hashlib.sha256("\n".join(rows).encode("utf-8")).hexdigest()[:12]
+
+
+def _source_fields(value: object) -> str:
+    if not isinstance(value, StationBatch):
+        return ""
+    reported_at = value.source.reported_at
+    reported = reported_at.isoformat() if reported_at is not None else "none"
+    return f" reported_at={reported} prices_sha={prices_fingerprint(value)}"
 
 
 def _id_segment(value: str) -> str:
@@ -97,15 +120,17 @@ class MitecoFuelPriceProvider:
             raise ProviderSemanticError(path, str(exc)[:160]) from exc
         except MitecoParseError as exc:
             raise ProviderSchemaError(path, str(exc)[:160]) from exc
+        parse_ms = _elapsed_ms(started)
         logger.info(
             "miteco fetch operation=%s bytes=%d download_ms=%d decode_ms=%d "
-            "parse_ms=%d items=%d",
+            "parse_ms=%d items=%d%s",
             operation,
             size,
             download_ms,
             decode_ms,
-            _elapsed_ms(started),
+            parse_ms,
             _item_count(value),
+            _source_fields(value),
         )
         return value
 

@@ -40,6 +40,36 @@ Los refrescos en segundo plano se ejecutan en un único hilo de trabajo que crea
 - Riesgos: condiciones de carrera y refrescos duplicados, cubiertos con tests de concurrencia. Al parar la app, un refresco en curso no se interrumpe: cada fase de cada petición a MITECO (conexión y cada lectura) está acotada a 15 s, pero la carga completa no tiene límite total (`get_stations` hace dos peticiones). Los refrescos que siguen en cola se cancelan y liberan a quien los esperaba.
 - Validación: tests de `backend/tests/test_cache_provider.py` y paso G7 del smoke de la fase 5 (tras 11 min o más sin actividad, la búsqueda cercana responde en ≤ 3 s y el log muestra `stale` y el refresco).
 
+## Revisión 2026-12 (fase 5b, incremento D)
+
+[Brief 07](../phases/07-brief.md) §4.D. Ahora el backend corre en un equipo de casa y la app se usa de vez en cuando ([ADR-004](004-uso-fuera-de-casa.md)). Por eso se midió la cadencia real de publicación de MITECO antes de decidir si cambiar la ventana de datos antiguos.
+
+**Medición** (07/12–09/12/2026, discontinua por decisión del propietario, [PR #31](https://github.com/KastaTM/fuelroute-es/pull/31)):
+- **Sonda.** `scripts/probe-miteco.ps1`, con una consulta cada 15 min a una búsqueda fija y pública: Madrid (ID de MITECO `4354`) y Gasolina 95 E5.
+- **Datos registrados.** Cada descarga anotó en el log INFO la `Fecha` de la respuesta y una huella de precios: `prices_sha`, un hash de (estación, producto, precio).
+
+| Resultado | Valor |
+|---|---|
+| Horas cubiertas (sin contar huecos de más de 30 min) | 24,0 |
+| Descargas de la sonda | 100 |
+| Cambios de precios observados | 29, más 3 tras un hueco (hora desconocida) |
+| Minutos entre cambios consecutivos sin huecos | mínimo 30, mediana 45, máximo 120 (26 intervalos) |
+
+Observaciones:
+- **`Fecha` no es la hora de publicación.** En las 104 descargas coincide al segundo con la hora de la consulta, aunque los precios no cambien. No sirve para medir la antigüedad de los datos ([docs/miteco-api.md](../miteco-api.md)).
+- **MITECO publica en franjas fijas.** Todos los cambios de precios aparecen en la primera consulta tras las horas en punto (:07–:10) o tras las y media (:37–:40). Las consultas de :22–:25 y :52–:55 nunca detectan cambios. Algunas franjas no traen precios nuevos; de noche, por ejemplo, no hubo cambios de 21:10 a 23:10.
+- **Límites de la medición:**
+  - Es una muestra de un municipio y un combustible, no el listado nacional. Las 4 descargas nacionales del periodo son de búsquedas reales y no bastan para medir su cadencia.
+  - La resolución es de 15 min.
+
+**Decisión** (propietario, 09/12/2026): se **mantienen** `fresh_ttl` = 10 min y `max_stale_age` = 30 min. No cambia la configuración ni la caché.
+- **`max_stale_age` = 30 min.** Coincide con el intervalo mínimo entre publicaciones. Un dato servido como antiguo va, como mucho, una publicación por detrás, y la respuesta lo indica (`is_stale`, `fetched_at` y edad reales).
+- **`fresh_ttl` = 10 min.** Está por debajo de ese mínimo. Alargarlo dejaría pasar publicaciones sin ganancia apreciable para un uso personal.
+- **Por qué no subir `max_stale_age` a 60 min.** Solo ahorraría unos 3 s de espera en la primera búsqueda tras más de 30 min sin uso. A cambio, se servirían con más frecuencia precios ya superados.
+- **El indicador de frescura sigue siendo veraz.** No hay cambios.
+
+**Propuesta para más adelante (fuera de esta fase):** caducar la entrada justo después de cada franja de publicación (:00 y :30, con margen) en lugar de a los 10 min. Exige tocar la lógica y la concurrencia de la caché, así que queda para la fase 6 si aporta valor.
+
 ## Alternativas consideradas
 
 - **Refresco síncrono al caducar (situación anterior).** Es la opción más simple y nunca sirve datos antiguos si MITECO responde. Pero la primera búsqueda tras 10 min de inactividad depende por completo de la latencia de MITECO (24–33 s el 28/11, al borde del timeout del cliente). Descartada.
