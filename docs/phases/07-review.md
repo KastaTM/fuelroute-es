@@ -69,3 +69,18 @@ Revisor: `revisor` con `sonnet`, sobre `5fa1174`. Ejecutó `check.ps1 -Only back
 | R9 | Nota | README | Faltaba decir que una consulta con la caché fresca no deja línea | Confirmado | Añadido |
 
 Bloqueantes: ninguno abierto.
+
+## Incremento E, parte 1 — [PR #34](https://github.com/KastaTM/fuelroute-es/pull/34) (`phase5b/close`)
+
+Revisor: `revisor` con `sonnet`, sobre `b83a1d1`. Ejecutó `check.ps1 -Only mobile` (VERIFICADO) y contrastó el runbook con los scripts y el README. No ejecutó scripts que cambien el sistema ni que publiquen.
+
+| ID | Severidad | Archivo | Hallazgo | Verificación del ejecutor | Resolución |
+|---|---|---|---|---|---|
+| R1 | Corregir antes de cierre | `docs/status.md` | Quedaba el marcador `PR_E` | Confirmado | Enlace al #34 |
+| R2 | Nota | `docs/status.md` | «Verificado» repetido en la fila D | Confirmado; #31 y #33 están fusionados (`gh pr view`) | Repetición eliminada |
+| R3 | Nota | `docs/runbook.md` | Los mensajes de la app estaban parafraseados y faltaba el de 5xx | Confirmado en `mobile/src/api/userMessage.ts` | Textos exactos y nueva fila para «El servicio no está disponible temporalmente» |
+| R4 | Nota | `docs/runbook.md` | Puerto ocupado por otro proceso: solo se indica cómo verlo | Confirmado | Sin acción |
+| R5 | Limitación aceptable | `docs/runbook.md` | Ruta de Tailscale fija | Coincide con la ruta alternativa de los scripts | Sin acción |
+| R6 | Nota | `mobile/src/app/index.tsx` | La etiqueta no depende de `app.json`, de forma intencionada | Confirmado | Sin acción |
+
+Bloqueantes: ninguno.

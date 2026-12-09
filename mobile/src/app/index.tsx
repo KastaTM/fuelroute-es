@@ -11,6 +11,10 @@ import { useFuelCatalog } from '../hooks/useFuelCatalog';
 import { useNearbySearch } from '../state/NearbySearchContext';
 import { useVehicle } from '../state/VehicleContext';
 
+// Visible marker of the published JS (phase 5b, X6). Not tied to app.json
+// "version", which drives the EAS runtime version.
+const APP_VERSION_LABEL = 'Versión 2026.12';
+
 export default function Index() {
   const router = useRouter();
   const { state, retry } = useVehicle();
@@ -112,6 +116,7 @@ export default function Index() {
         keyboardShouldPersistTaps="handled"
       >
         <Text style={styles.title}>FuelRoute ES</Text>
+        <Text style={styles.version}>{APP_VERSION_LABEL}</Text>
         {content}
       </ScrollView>
       <StatusBar style="auto" />
@@ -125,8 +130,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontWeight: '700',
-    marginBottom: 24,
     color: '#172033',
+  },
+  version: {
+    fontSize: 13,
+    marginTop: 2,
+    marginBottom: 24,
+    color: '#5b6475',
   },
   nickname: {
     fontSize: 20,

@@ -18,6 +18,7 @@ test('renders the root route under Expo Router with first-run action', async () 
     </VehicleProvider>,
   );
   expect(screen.getByText('FuelRoute ES')).toBeTruthy();
+  expect(screen.getByText('Versión 2026.12')).toBeTruthy();
   expect(
     await screen.findByText('Aún no has configurado tu vehículo.'),
   ).toBeTruthy();
