@@ -26,7 +26,8 @@ Invoke-RestMethod "http://${ip}:8000/health"
 | Mensaje en la app | Causa probable | Sección |
 |---|---|---|
 | «No se puede conectar» | PC apagado o suspendido, backend caído o Tailscale desconectado | 1, 2 y 3 |
-| «Tarda demasiado» | MITECO lento (primera búsqueda tras más de 30 min sin uso) o red móvil mala | Reintentar; si se repite, ver los logs (6) |
+| «El servicio tarda demasiado en responder» | MITECO lento (primera búsqueda tras más de 30 min sin uso) o red móvil mala | Reintentar; si se repite, ver los logs (6) |
+| «El servicio no está disponible temporalmente» | El backend responde con error (MITECO caído o fallo interno) | 2 y 6 |
 | La app no abre en Expo Go | SDK de Expo Go distinto o update roto | 5 |
 
 ## 1. El PC está apagado o suspendido
