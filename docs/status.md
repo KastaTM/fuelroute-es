@@ -17,7 +17,7 @@ Fase 5b — Uso fuera de casa sin coste (Tailscale + EAS Update). Brief: [docs/p
 | A: decisiones (ADR-004) y Dependabot #17 y #20 | `chore/phase5b-decisions` | [#27](https://github.com/KastaTM/fuelroute-es/pull/27) → `main` (`cdcbe99`) | Verificado: A1, PR fusionado con CI en success ([run 47430425919](https://github.com/KastaTM/fuelroute-es/actions/runs/47430425919)). A2, Dependabot fusionados con autorización del propietario en cada PR: [#17](https://github.com/KastaTM/fuelroute-es/pull/17) → `c050221` (CI de `main` [run 47430870328](https://github.com/KastaTM/fuelroute-es/actions/runs/47430870328)) y [#20](https://github.com/KastaTM/fuelroute-es/pull/20) → `a9eb02a` (CI de `main` [run 47431123718](https://github.com/KastaTM/fuelroute-es/actions/runs/47431123718)), ambos en success |
 | B: backend como servicio del equipo de casa | `phase5b/home-server` | [#28](https://github.com/KastaTM/fuelroute-es/pull/28) → `main` (`2b96ea2`, CI [run 47719408840](https://github.com/KastaTM/fuelroute-es/actions/runs/47719408840) en success) | Verificado. Servidor: este PC Windows, que no queda encendido 24/7; solo Tailscale, sin LAN (propietario, 04/12). Revisión del `revisor` sin bloqueantes ([07-review.md](phases/07-review.md)). B1–B3 Verificados el 07/12 (evidencia en el PR): escucha solo en Tailscale; la tarea se instala, relanza el backend en 12 s tras matarlo y se desinstala; `/health` responde desde Safari con datos móviles y Tailscale. La tarea queda instalada |
 | C: la app sin Metro (EAS Update) | `phase5b/eas-update` | [#29](https://github.com/KastaTM/fuelroute-es/pull/29) → `main` (`d12c265`, CI [run 47723168500](https://github.com/KastaTM/fuelroute-es/actions/runs/47723168500) en success) | Verificado. Expo Go en iOS carga el update de EAS desde su pantalla de inicio, sin Metro. C1: `publish-update.ps1` desde `main` `d12c265` → grupo `2cdfe19b-12bb-4b90-b416-8ec4b67bc544`, sin host ni IP en la salida. C2: flujo completo en el iPhone con datos móviles, Wi‑Fi desactivado y Tailscale (propietario, 07/12). Aprobados por el propietario: `expo-updates` (lo exige `eas update:configure`) y `projectId` y `owner` de EAS en `app.json` |
-| D: ventana de datos antiguos según la cadencia de MITECO | `phase5b/stale-window` | [#31](https://github.com/KastaTM/fuelroute-es/pull/31) | En curso, fase 1 (medición). Cada descarga de estaciones registra la `Fecha` de MITECO y una huella de precios; la sonda `probe-miteco.ps1` consulta cada 15 min. Medición discontinua: se suman las horas con el PC encendido de varios días hasta llegar a 24 h o más (decisión del propietario, 07/12) |
+| D: ventana de datos antiguos según la cadencia de MITECO | `phase5b/stale-window` | [#31](https://github.com/KastaTM/fuelroute-es/pull/31) | D1: medición discontinua (decisión del propietario, 07/12) del 07/12 al 09/12, con 24,0 h cubiertas y 100 descargas de la sonda; Verificado. Resultado: 29 cambios de precios, con intervalos de 30 a 120 min (mediana 45). MITECO publica en franjas en torno a :00 y :30, y `Fecha` es la hora de la consulta. D2: el propietario decide el 09/12 mantener `fresh_ttl` en 10 min y `max_stale_age` en 30 min, sin cambios en la caché ([ADR-003, revisión 2026-12](decisions/003-politica-datos-antiguos.md)). Pendiente: merge |
 | E: smoke fuera de casa, runbook e informe | `phase5b/close` | — | Pendiente |
 
 ## FASE 5 (PENDIENTE DE CIERRE POR EL ORQUESTADOR)
@@ -52,6 +52,8 @@ Brief [05](phases/05-brief.md), informe [05-report.md](phases/05-report.md) y re
 
 ## DECISIONES RECIENTES
 
+- 2026-12-09: tras medir 24 h la cadencia de MITECO (publica en torno a :00 y :30; intervalos de 30 a 120 min), el propietario decide mantener `fresh_ttl` en 10 min y `max_stale_age` en 30 min ([ADR-003, revisión 2026-12](decisions/003-politica-datos-antiguos.md)).
+
 - 2026-12-04: el servidor de la fase 5b es este PC Windows (quizá una Raspberry Pi en el futuro, fuera de este brief); no queda encendido 24/7 y el backend escucha solo en Tailscale. El arranque automático es al iniciar sesión en Windows.
 
 - 2026-11-29 (documentada el 04/12 en la fase 5b): uso exclusivamente personal y coste 0 €, sin App Store; la app se carga en Expo Go desde EAS Update y el backend corre en un equipo de casa accesible por Tailscale ([ADR-004](decisions/004-uso-fuera-de-casa.md)).
@@ -77,4 +79,4 @@ Brief [05](phases/05-brief.md), informe [05-report.md](phases/05-report.md) y re
 
 ## PRÓXIMA ACCIÓN
 
-Incremento D: medición con la sonda hasta llegar a 24 h o más; después, propuesta de `max_stale_age` con los datos de `probe-miteco.ps1 -Report`.
+Merge del PR #31 (D). Después, incremento E: runbook, smoke fuera de la LAN (X1–X7) e informe de la fase.
