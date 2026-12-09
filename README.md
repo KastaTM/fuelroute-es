@@ -124,7 +124,7 @@ El combustible se elige del catálogo `GET /fuels` usando el cliente HTTP existe
 
 ## Servidor en casa con Tailscale
 
-Para usar la app fuera de casa, el backend corre en este PC Windows y solo se alcanza por la red privada de [Tailscale](https://tailscale.com/) (plan Personal, gratuito). No se expone a Internet ni escucha en la LAN ([ADR-004](docs/decisions/004-uso-fuera-de-casa.md)). Funciona mientras el PC esté encendido, sin suspender y con la sesión de Windows iniciada.
+Para usar la app fuera de casa, el backend corre en este PC Windows y solo se alcanza por la red privada de [Tailscale](https://tailscale.com/) (plan Personal, gratuito). No se expone a Internet ni escucha en la LAN ([ADR-004](docs/decisions/004-uso-fuera-de-casa.md)). Funciona mientras el PC esté encendido, sin suspender y con la sesión de Windows iniciada. Si algo falla, consulta el [runbook](docs/runbook.md).
 
 ### 1. Instalar Tailscale (lo hace el propietario)
 
